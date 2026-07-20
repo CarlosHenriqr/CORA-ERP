@@ -24,6 +24,13 @@ export const moduleCatalog: ModuleDefinition[] = [
     dependencies: []
   },
   {
+    code: "CRM",
+    name: "CRM e leads",
+    description: "Funil, atividades, tarefas e conversao de oportunidades.",
+    mandatory: false,
+    dependencies: ["CUSTOMERS"]
+  },
+  {
     code: "SUPPLIERS",
     name: "Fornecedores",
     description: "Cadastro e relacionamento com fornecedores.",

@@ -12,6 +12,10 @@ const rolePermissions: Record<string, string[]> = {
   Vendedor: [
     "customers:read",
     "customers:create",
+    "leads:read",
+    "leads:create",
+    "leads:update",
+    "leads:convert",
     "products:read",
     "stock:read",
     "sales:read",

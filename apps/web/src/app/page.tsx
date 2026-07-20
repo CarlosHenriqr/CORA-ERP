@@ -10,6 +10,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
+  UserRoundSearch,
   Users
 } from "lucide-react";
 import { cookies } from "next/headers";
@@ -26,6 +27,7 @@ type PermissionCode =
   | "company:update"
   | "modules:read"
   | "modules:update"
+  | "leads:read"
   | "users:invite"
   | "customers:read"
   | "products:read"
@@ -35,6 +37,7 @@ type PermissionCode =
 type ModuleCode =
   | "CORE"
   | "CUSTOMERS"
+  | "CRM"
   | "SUPPLIERS"
   | "CATALOG"
   | "INVENTORY"
@@ -77,6 +80,13 @@ const modules: {
     icon: Users,
     permission: "customers:read",
     moduleCode: "CUSTOMERS"
+  },
+  {
+    name: "Leads",
+    status: "Sprint 3",
+    icon: UserRoundSearch,
+    permission: "leads:read",
+    moduleCode: "CRM"
   },
   {
     name: "Produtos",
@@ -298,6 +308,7 @@ function parseModules(value?: string): ModuleCode[] {
   const available: ModuleCode[] = [
     "CORE",
     "CUSTOMERS",
+    "CRM",
     "SUPPLIERS",
     "CATALOG",
     "INVENTORY",

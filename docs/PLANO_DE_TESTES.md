@@ -117,6 +117,25 @@ Validam módulos ativos e presets por empresa.
 - Desativar e reativar um módulo preserva os dados existentes.
 - Alterações de módulos são isoladas por empresa e registradas em auditoria.
 
+## Nivel 8.2 - CRM e leads
+
+Validam captação, acompanhamento e conversão comercial.
+
+- Lead nasce na empresa ativa e não aceita `companyId` enviado pelo cliente.
+- Origem, etapa, responsável, interesse e próximo contato podem ser filtrados.
+- Mudança de etapa e interação criam histórico com autor e data.
+- Lead perdido exige motivo.
+- Tarefa vencida aparece para o responsável.
+- Usuário sem `leads:read` não consulta o funil.
+- Usuário sem `leads:convert` não converte oportunidade.
+- Empresa com CRM desativado não acessa endpoints de leads.
+- Conversão encontra possível cliente duplicado antes de criar outro.
+- Conversão cria ou vincula cliente e mantém histórico do lead.
+- Lead convertido não pode ser convertido novamente.
+- Empresa A não acessa lead, atividade ou conversão da Empresa B.
+- Exportação exige permissão específica e gera auditoria.
+- Lead de clínica não aceita conteúdo assistencial ou prontuário.
+
 ## Nivel 9 - Venda transacional
 
 Validam fluxo critico do ERP.

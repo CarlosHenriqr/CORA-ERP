@@ -3,6 +3,12 @@ export const permissionCodes = [
   "company:update",
   "modules:read",
   "modules:update",
+  "leads:read",
+  "leads:create",
+  "leads:update",
+  "leads:assign",
+  "leads:convert",
+  "leads:export",
   "users:invite",
   "users:read",
   "users:update",
@@ -29,6 +35,7 @@ export type PermissionCode = (typeof permissionCodes)[number];
 export const moduleCodes = [
   "CORE",
   "CUSTOMERS",
+  "CRM",
   "SUPPLIERS",
   "CATALOG",
   "INVENTORY",
@@ -43,6 +50,7 @@ export type ModuleCode = (typeof moduleCodes)[number];
 export const mandatoryModuleCodes: ModuleCode[] = ["CORE"];
 
 export const moduleDependencies: Partial<Record<ModuleCode, ModuleCode[]>> = {
+  CRM: ["CUSTOMERS"],
   INVENTORY: ["CATALOG"],
   SALES: ["CATALOG"],
   FINANCE: ["SALES"],
@@ -54,6 +62,7 @@ export const modulePresets = {
   COMERCIO: [
     "CORE",
     "CUSTOMERS",
+    "CRM",
     "SUPPLIERS",
     "CATALOG",
     "INVENTORY",
@@ -64,6 +73,7 @@ export const modulePresets = {
   ADEGA: [
     "CORE",
     "CUSTOMERS",
+    "CRM",
     "SUPPLIERS",
     "CATALOG",
     "INVENTORY",
@@ -72,7 +82,15 @@ export const modulePresets = {
     "REPORTS",
     "ADEGA"
   ],
-  SERVICOS: ["CORE", "CUSTOMERS", "CATALOG", "SALES", "FINANCE", "REPORTS"]
+  SERVICOS: [
+    "CORE",
+    "CUSTOMERS",
+    "CRM",
+    "CATALOG",
+    "SALES",
+    "FINANCE",
+    "REPORTS"
+  ]
 } as const satisfies Record<string, readonly ModuleCode[]>;
 
 export type ModulePresetCode = keyof typeof modulePresets;

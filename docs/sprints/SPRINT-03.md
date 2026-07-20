@@ -18,6 +18,10 @@ cadastros necessários para operar estoque e vendas.
 ## Pendente
 
 - [ ] Aplicar o guard de módulo aos endpoints de clientes, fornecedores e catálogo quando criados.
+- [ ] Implementar CRM opcional com leads, funil e responsáveis.
+- [ ] Implementar atividades, tarefas e próximo contato do lead.
+- [ ] Implementar conversão auditada de lead para cliente.
+- [ ] Criar filtros e indicadores básicos do funil comercial.
 - [ ] Implementar clientes, endereço, limite de crédito e ativação.
 - [ ] Implementar fornecedores e seus contatos.
 - [ ] Implementar categorias, unidades de medida e catálogo.
@@ -37,6 +41,9 @@ cadastros necessários para operar estoque e vendas.
 - [ ] Permissão de usuário não permite acessar um módulo desativado para a empresa.
 - [ ] Desativar e reativar um módulo não apaga seus dados.
 - [ ] Empresas diferentes podem manter conjuntos de módulos diferentes.
+- [ ] Lead convertido cria ou vincula cliente e preserva histórico.
+- [ ] Lead perdido exige motivo e tarefa vencida aparece ao responsável.
+- [ ] CRM desativado bloqueia leads na API e remove sua navegação da UI.
 - [ ] Cadastros podem ser criados, consultados, editados e inativados.
 - [ ] Códigos respeitam as regras de unicidade da empresa.
 - [ ] Serviço não exige estoque.

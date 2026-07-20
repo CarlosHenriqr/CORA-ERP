@@ -51,7 +51,7 @@ describe("CompanyModulesService", () => {
 
   it("applies a valid preset", async () => {
     prisma.companyModule.findMany.mockResolvedValue(
-      ["CORE", "CUSTOMERS", "CATALOG", "SALES", "FINANCE", "REPORTS"].map(
+      ["CORE", "CUSTOMERS", "CRM", "CATALOG", "SALES", "FINANCE", "REPORTS"].map(
         (code) => ({ code })
       )
     );
@@ -60,6 +60,7 @@ describe("CompanyModulesService", () => {
     expect(result.enabledModules).toEqual([
       "CORE",
       "CUSTOMERS",
+      "CRM",
       "CATALOG",
       "SALES",
       "FINANCE",

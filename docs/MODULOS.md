@@ -64,6 +64,18 @@ preferências e visão consolidada do histórico.
 O saldo em aberto deve ser calculado a partir de contas a receber, não mantido como
 um número independente sem conciliação.
 
+## 3.1. CRM e leads
+
+Módulo opcional para registrar oportunidades antes do cadastro definitivo como
+cliente. Inclui origem, etapa do funil, responsável, interesse, valor estimado,
+próximo contato, atividades, motivo de perda e conversão.
+
+Depende de Clientes. A conversão cria ou vincula um cliente e preserva todo histórico
+do lead. Em clínicas, leads guardam somente informações comerciais; dados clínicos
+continuam proibidos até existir relação assistencial e acesso autorizado.
+
+O escopo detalhado está em [CRM e leads](CRM-LEADS.md).
+
 ## 4. Fornecedores
 
 Responsável por cadastro, contato, documentos e vínculo com produtos e contas a
