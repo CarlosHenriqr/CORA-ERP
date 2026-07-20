@@ -2,18 +2,25 @@ import { BadRequestException, UnauthorizedException } from "@nestjs/common";
 import { Injectable } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import * as bcrypt from "bcrypt";
+import { createHash, randomBytes } from "crypto";
 import { AuditService } from "../audit/audit.service";
+import { EmailService } from "../email/email.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AcceptInviteDto } from "./dto/accept-invite.dto";
 import { LoginDto } from "./dto/login.dto";
+import { LogoutDto } from "./dto/logout.dto";
+import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { RegisterCompanyDto } from "./dto/register-company.dto";
+import { RequestAccessRecoveryDto } from "./dto/request-access-recovery.dto";
+import { ResetAccessDto } from "./dto/reset-access.dto";
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
-    private readonly auditService: AuditService
+    private readonly auditService: AuditService,
+    private readonly emailService: EmailService
   ) {}
 
   async login(dto: LoginDto) {
@@ -38,31 +45,41 @@ export class AuthService {
       throw new UnauthorizedException("Invalid credentials");
     }
 
-    const membership = user.memberships[0];
-    if (!membership) {
-      throw new UnauthorizedException("User has no company");
+    return this.createSession(user.id);
+  }
+
+  async refresh(dto: RefreshTokenDto) {
+    const tokenHash = this.hashToken(dto.refreshToken);
+    const storedToken = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash }
+    });
+
+    if (
+      !storedToken ||
+      storedToken.revokedAt ||
+      storedToken.expiresAt < new Date()
+    ) {
+      throw new UnauthorizedException("Invalid refresh token");
     }
 
-    const permissions = membership.role.permissions.map(
-      ({ permission }) => permission.code
-    );
+    await this.prisma.refreshToken.update({
+      where: { id: storedToken.id },
+      data: { revokedAt: new Date() }
+    });
 
-    return {
-      accessToken: await this.jwtService.signAsync({
-        sub: user.id,
-        companyId: membership.companyId,
-        roleId: membership.roleId,
-        permissions
-      }),
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        companyId: membership.companyId,
-        companyName: membership.company.tradeName ?? membership.company.legalName,
-        permissions
-      }
-    };
+    return this.createSession(storedToken.userId);
+  }
+
+  async logout(dto: LogoutDto) {
+    await this.prisma.refreshToken.updateMany({
+      where: {
+        tokenHash: this.hashToken(dto.refreshToken),
+        revokedAt: null
+      },
+      data: { revokedAt: new Date() }
+    });
+
+    return { status: "ok" };
   }
 
   async registerCompany(dto: RegisterCompanyDto) {
@@ -185,5 +202,125 @@ export class AuthService {
     });
 
     return { userId: user.id };
+  }
+
+  async requestAccessRecovery(dto: RequestAccessRecoveryDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email }
+    });
+
+    if (user) {
+      const token = this.createOpaqueToken();
+      await this.prisma.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: this.hashToken(token),
+          expiresAt: new Date(Date.now() + 1000 * 60 * 60)
+        }
+      });
+
+      await this.emailService.sendPasswordRecovery({
+        to: user.email,
+        resetUrl: this.buildAppUrl(`/recuperar-acesso?token=${token}`)
+      });
+    }
+
+    return {
+      status: "ok",
+      message: "Se o e-mail existir, enviaremos instrucoes de recuperacao."
+    };
+  }
+
+  async resetAccess(dto: ResetAccessDto) {
+    const token = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash: this.hashToken(dto.token) }
+    });
+
+    if (!token || token.usedAt || token.expiresAt < new Date()) {
+      throw new BadRequestException("Recovery token is not available");
+    }
+
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: token.userId },
+        data: { passwordHash, status: "ACTIVE" }
+      }),
+      this.prisma.passwordResetToken.update({
+        where: { id: token.id },
+        data: { usedAt: new Date() }
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId: token.userId, revokedAt: null },
+        data: { revokedAt: new Date() }
+      })
+    ]);
+
+    return { status: "ok" };
+  }
+
+  private async createSession(userId: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: {
+        memberships: {
+          where: { status: "ACTIVE", company: { status: "ACTIVE" } },
+          include: {
+            company: true,
+            role: { include: { permissions: { include: { permission: true } } } }
+          }
+        }
+      }
+    });
+
+    const membership = user.memberships[0];
+    if (!membership) {
+      throw new UnauthorizedException("User has no company");
+    }
+
+    const permissions = membership.role.permissions.map(
+      ({ permission }) => permission.code
+    );
+    const refreshToken = this.createOpaqueToken();
+
+    await this.prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: this.hashToken(refreshToken),
+        expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30)
+      }
+    });
+
+    return {
+      accessToken: await this.jwtService.signAsync({
+        sub: user.id,
+        companyId: membership.companyId,
+        roleId: membership.roleId,
+        permissions
+      }),
+      refreshToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        companyId: membership.companyId,
+        companyName: membership.company.tradeName ?? membership.company.legalName,
+        permissions
+      }
+    };
+  }
+
+  private createOpaqueToken() {
+    return randomBytes(32).toString("hex");
+  }
+
+  private hashToken(token: string) {
+    return createHash("sha256").update(token).digest("hex");
+  }
+
+  private buildAppUrl(path: string) {
+    const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+    return `${appUrl.replace(/\/$/, "")}${path}`;
   }
 }

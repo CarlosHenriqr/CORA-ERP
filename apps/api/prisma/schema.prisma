@@ -118,6 +118,8 @@ model User {
   cashMovements      CashMovement[]
   sentInvitations    Invitation[] @relation("InvitationSender")
   auditLogs          AuditLog[]
+  refreshTokens      RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model EmployeeProfile {
@@ -495,4 +497,32 @@ model AuditLog {
 
   @@index([companyId, createdAt])
   @@index([companyId, action])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
 }

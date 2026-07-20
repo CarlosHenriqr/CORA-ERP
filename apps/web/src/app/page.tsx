@@ -18,6 +18,15 @@ type Todo = {
   name: string;
 };
 
+type PermissionCode =
+  | "company:read"
+  | "company:update"
+  | "users:invite"
+  | "customers:read"
+  | "products:read"
+  | "inventory:read"
+  | "sales:create";
+
 const metrics = [
   { label: "Vendas do dia", value: "R$ 0,00", icon: ShoppingCart },
   { label: "Faturamento do mes", value: "R$ 0,00", icon: BadgeDollarSign },
@@ -25,13 +34,30 @@ const metrics = [
   { label: "Estoque baixo", value: "0 itens", icon: AlertTriangle }
 ];
 
-const modules = [
-  { name: "Empresa", status: "Sprint 1", icon: Building2 },
-  { name: "Usuarios e permissoes", status: "Sprint 1", icon: ShieldCheck },
-  { name: "Clientes", status: "Sprint 2", icon: Users },
-  { name: "Produtos", status: "Sprint 2", icon: PackageSearch },
-  { name: "Estoque", status: "Sprint 3", icon: Boxes },
-  { name: "Vendas", status: "Sprint 4", icon: ClipboardList }
+const fallbackPermissions: PermissionCode[] = [
+  "company:read",
+  "company:update",
+  "users:invite",
+  "sales:create"
+];
+
+const modules: {
+  name: string;
+  status: string;
+  icon: typeof Building2;
+  permission: PermissionCode;
+}[] = [
+  { name: "Empresa", status: "Sprint 1", icon: Building2, permission: "company:read" },
+  {
+    name: "Usuarios e permissoes",
+    status: "Sprint 1",
+    icon: ShieldCheck,
+    permission: "users:invite"
+  },
+  { name: "Clientes", status: "Sprint 2", icon: Users, permission: "customers:read" },
+  { name: "Produtos", status: "Sprint 2", icon: PackageSearch, permission: "products:read" },
+  { name: "Estoque", status: "Sprint 3", icon: Boxes, permission: "inventory:read" },
+  { name: "Vendas", status: "Sprint 4", icon: ClipboardList, permission: "sales:create" }
 ];
 
 export default async function Home() {
@@ -39,6 +65,13 @@ export default async function Home() {
   const supabase = createClient(cookieStore);
   const { data } = await supabase.from("todos").select("id, name");
   const todos = data as Todo[] | null;
+  const permissions = parsePermissions(
+    cookieStore.get("cora_permissions")?.value
+  );
+  const visibleModules = modules.filter((item) =>
+    permissions.includes(item.permission)
+  );
+  const canCreateSale = permissions.includes("sales:create");
 
   return (
     <main className="min-h-screen">
@@ -53,7 +86,7 @@ export default async function Home() {
           </div>
         </div>
         <nav className="space-y-1 text-sm">
-          {modules.map((item) => (
+          {visibleModules.map((item) => (
             <a
               className="flex items-center gap-3 rounded px-3 py-2 text-foreground hover:bg-slate-100"
               href="#"
@@ -73,7 +106,10 @@ export default async function Home() {
               <h1 className="text-xl font-semibold">Painel inicial</h1>
               <p className="text-sm text-muted">Base do ERP pronta para evoluir por sprint.</p>
             </div>
-            <button className="rounded bg-primary px-4 py-2 text-sm font-medium text-white">
+            <button
+              className="rounded bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!canCreateSale}
+            >
               Nova venda
             </button>
           </div>
@@ -101,11 +137,27 @@ export default async function Home() {
                 {modules.map((item) => (
                   <div className="flex items-center justify-between px-4 py-3" key={item.name}>
                     <div className="flex items-center gap-3">
-                      <item.icon className="h-4 w-4 text-primary" />
-                      <span className="text-sm font-medium">{item.name}</span>
+                      <item.icon
+                        className={`h-4 w-4 ${
+                          permissions.includes(item.permission)
+                            ? "text-primary"
+                            : "text-muted"
+                        }`}
+                      />
+                      <span
+                        className={`text-sm font-medium ${
+                          permissions.includes(item.permission)
+                            ? "text-foreground"
+                            : "text-muted"
+                        }`}
+                      >
+                        {item.name}
+                      </span>
                     </div>
                     <span className="rounded border border-border px-2 py-1 text-xs text-muted">
-                      {item.status}
+                      {permissions.includes(item.permission)
+                        ? item.status
+                        : "Sem acesso"}
                     </span>
                   </div>
                 ))}
@@ -143,4 +195,19 @@ export default async function Home() {
       </section>
     </main>
   );
+}
+
+function parsePermissions(value?: string): PermissionCode[] {
+  if (!value) {
+    return fallbackPermissions;
+  }
+
+  return value
+    .split(",")
+    .map((permission) => permission.trim())
+    .filter((permission): permission is PermissionCode =>
+      fallbackPermissions.concat(modules.map((item) => item.permission)).includes(
+        permission as PermissionCode
+      )
+    );
 }

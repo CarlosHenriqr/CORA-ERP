@@ -18,7 +18,7 @@ parcial permanece em **Pendente**, com observação quando necessário.
 | --- | --- | --- |
 | [00](SPRINT-00.md) | Descoberta e decisões técnicas | Concluída |
 | [01](SPRINT-01.md) | Fundação do monorepo e ambiente local | Aguardando CI |
-| [02](SPRINT-02.md) | Empresa, autenticação e permissões | Não iniciada |
+| [02](SPRINT-02.md) | Empresa, autenticação e permissões | Concluida localmente |
 | [03](SPRINT-03.md) | Clientes, fornecedores e catálogo | Não iniciada |
 | [04](SPRINT-04.md) | Estoque auditável | Não iniciada |
 | [05](SPRINT-05.md) | PDV e venda transacional | Não iniciada |

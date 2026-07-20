@@ -168,12 +168,24 @@ para web e API. A adoção de ESLint com flat config será avaliada em uma itera
 futura, quando as regras de estilo e qualidade puderem ser definidas sem ampliar o
 escopo da fundação.
 
+## DT-013 — Sessao, recuperacao e e-mail local
+
+**Status:** aceita para desenvolvimento
+
+A API usa `accessToken` curto e `refreshToken` opaco persistido com hash. Logout
+revoga o refresh token informado e renovacao faz rotacao do token. Recuperacao de
+acesso usa token opaco de uso unico com expiracao curta.
+
+Convites e recuperacao passam por um `EmailService` local que registra o envio em
+log. A resposta da API nao retorna tokens sensiveis. Para producao, este servico deve
+ser substituido por SMTP ou provedor transacional mantendo o mesmo contrato interno.
+
 ## Questões em aberto
 
-- Provedor e estratégia de autenticação.
+- Provedor final de autenticacao, caso JWT proprio deixe de atender o produto.
 - Ferramenta definitiva do monorepo.
 - Política de numeração de vendas e comprovantes por empresa.
 - Requisitos fiscais; emissão fiscal não faz parte do MVP até definição explícita.
 - Política de retenção e anonimização de dados conforme LGPD.
-- Canal de convite e recuperação de senha.
+- Provedor transacional de e-mail para convite e recuperacao de senha em producao.
 - Provedores finais de hospedagem, arquivos e e-mail.

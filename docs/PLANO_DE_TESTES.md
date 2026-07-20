@@ -68,7 +68,8 @@ Validam multiempresa.
 Validam ciclo de funcionario.
 
 - Admin cria convite com e-mail, nome e perfil.
-- Convite retorna token e data de expiracao.
+- Convite envia o link por e-mail e nao retorna token na resposta da API.
+- Convite retorna id, e-mail, status de envio e data de expiracao.
 - Aceite de convite cria usuario quando e-mail ainda nao existe.
 - Aceite de convite vincula usuario existente quando e-mail ja existe.
 - Convite aceito muda status para `ACCEPTED`.
