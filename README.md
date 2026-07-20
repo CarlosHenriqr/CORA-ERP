@@ -6,8 +6,9 @@ sera voltado para adegas.
 
 ## Estado atual
 
-Sprint 01 concluida: monorepo, web, API, Prisma, Docker, CI, RBAC granular e
-modelo multiempresa inicial estao estruturados e validados localmente.
+Sprint 01 concluida localmente: monorepo, web, API, Prisma, Docker, RBAC granular
+e modelo multiempresa inicial estao estruturados e validados. A publicacao e a
+validacao da CI aguardam autenticacao do GitHub neste ambiente.
 
 ## Stack
 

@@ -1,6 +1,6 @@
 # Sprint 01 - Fundacao do monorepo e ambiente local
 
-**Estado:** concluida em 20/07/2026  
+**Estado:** validacao local concluida - aguardando push e CI  
 **Objetivo:** entregar uma base executavel, testavel e padronizada para web e API.
 
 ## Concluido
@@ -29,7 +29,7 @@
 - [x] Uma pessoa nova consegue iniciar o projeto seguindo apenas o README.
 - [x] Web e API executam localmente e a API acessa o PostgreSQL.
 - [x] Lint, testes e build passam no ambiente local.
-- [x] CI valida em GitHub apos primeiro push.
+- [ ] CI valida em GitHub apos primeiro push.
 - [x] Nenhum segredo real esta versionado.
 
 ## Observacoes
@@ -37,4 +37,5 @@
 Validacao final executada em 20/07/2026: PostgreSQL aceitou conexao, Redis respondeu
 `PONG`, a migracao estava sincronizada, o seed concluiu e `GET /api/health` retornou
 status e banco `ok`. O pipeline usa apenas valores descartaveis de CI e nao contem
-segredos reais.
+segredos reais. O commit inicial foi criado localmente, mas o push ficou pendente
+porque a autenticacao GitHub nao respondeu neste ambiente.
