@@ -19,13 +19,13 @@
 - [x] Implementar recuperacao de acesso.
 - [x] Enviar convite por e-mail local sem retornar o token na API.
 - [x] Adaptar navegacao e acoes da UI as permissoes do usuario.
+- [x] Integrar a UI ao login real da API para obter permissoes da sessao autenticada.
 - [x] Testar tentativas de acesso entre empresas com banco real.
 - [x] Rodar migracao real depois que Docker/PostgreSQL estiver disponivel.
 
 ## Pendente
 
 - [ ] Trocar o provedor de e-mail local por SMTP ou servico transacional em producao.
-- [ ] Integrar a UI ao login real da API para obter permissoes da sessao autenticada.
 
 ## Criterios de aceite
 
@@ -38,4 +38,6 @@
 
 Validado localmente em 2026-07-20 com PostgreSQL via Docker, migracao
 `20260720182941_auth_session_recovery`, build da API, build da web e teste de
-integracao multiempresa usando banco real.
+integracao multiempresa usando banco real. A web autentica em `/api/auth/login`,
+salva tokens em cookies `httpOnly` e renderiza navegacao a partir das permissoes
+retornadas pela API.

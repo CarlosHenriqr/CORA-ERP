@@ -5,12 +5,14 @@ import {
   Building2,
   ClipboardList,
   CreditCard,
+  LogOut,
   PackageSearch,
   ShieldCheck,
   ShoppingCart,
   Users
 } from "lucide-react";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
 type Todo = {
@@ -32,13 +34,6 @@ const metrics = [
   { label: "Faturamento do mes", value: "R$ 0,00", icon: BadgeDollarSign },
   { label: "Contas a receber", value: "R$ 0,00", icon: CreditCard },
   { label: "Estoque baixo", value: "0 itens", icon: AlertTriangle }
-];
-
-const fallbackPermissions: PermissionCode[] = [
-  "company:read",
-  "company:update",
-  "users:invite",
-  "sales:create"
 ];
 
 const modules: {
@@ -65,9 +60,17 @@ export default async function Home() {
   const supabase = createClient(cookieStore);
   const { data } = await supabase.from("todos").select("id, name");
   const todos = data as Todo[] | null;
+  const permissionsCookie = cookieStore.get("cora_permissions")?.value;
+
+  if (!permissionsCookie) {
+    redirect("/login");
+  }
+
   const permissions = parsePermissions(
-    cookieStore.get("cora_permissions")?.value
+    permissionsCookie
   );
+  const userName = cookieStore.get("cora_user_name")?.value ?? "Usuario";
+  const companyName = cookieStore.get("cora_company_name")?.value ?? "Empresa";
   const visibleModules = modules.filter((item) =>
     permissions.includes(item.permission)
   );
@@ -82,7 +85,7 @@ export default async function Home() {
           </div>
           <div>
             <p className="text-sm font-semibold">Cora Gestao</p>
-            <p className="text-xs text-muted">MVP operacional</p>
+            <p className="text-xs text-muted">{companyName}</p>
           </div>
         </div>
         <nav className="space-y-1 text-sm">
@@ -104,14 +107,27 @@ export default async function Home() {
           <div className="mx-auto flex max-w-6xl items-center justify-between">
             <div>
               <h1 className="text-xl font-semibold">Painel inicial</h1>
-              <p className="text-sm text-muted">Base do ERP pronta para evoluir por sprint.</p>
+              <p className="text-sm text-muted">
+                Sessao ativa para {userName}. Permissoes vindas da API.
+              </p>
             </div>
-            <button
-              className="rounded bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!canCreateSale}
-            >
-              Nova venda
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                className="rounded bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={!canCreateSale}
+              >
+                Nova venda
+              </button>
+              <form action="/logout" method="post">
+                <button
+                  aria-label="Sair"
+                  className="flex h-9 w-9 items-center justify-center rounded border border-border text-muted hover:bg-slate-100"
+                  type="submit"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </form>
+            </div>
           </div>
         </header>
 
@@ -199,15 +215,15 @@ export default async function Home() {
 
 function parsePermissions(value?: string): PermissionCode[] {
   if (!value) {
-    return fallbackPermissions;
+    return [];
   }
+
+  const availablePermissions = modules.map((item) => item.permission);
 
   return value
     .split(",")
     .map((permission) => permission.trim())
     .filter((permission): permission is PermissionCode =>
-      fallbackPermissions.concat(modules.map((item) => item.permission)).includes(
-        permission as PermissionCode
-      )
+      availablePermissions.includes(permission as PermissionCode)
     );
 }
