@@ -29,7 +29,7 @@
 - [x] Uma pessoa nova consegue iniciar o projeto seguindo apenas o README.
 - [x] Web e API executam localmente e a API acessa o PostgreSQL.
 - [x] Lint, testes e build passam no ambiente local.
-- [ ] CI valida em GitHub apos primeiro push.
+- [x] CI valida em GitHub apos primeiro push.
 - [x] Nenhum segredo real esta versionado.
 
 ## Observacoes
