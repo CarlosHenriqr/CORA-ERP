@@ -1,0 +1,226 @@
+# Plano de testes - Cora Gestao
+
+## Objetivo
+
+Validar se a base do Cora Gestao funciona de forma progressiva: primeiro ambiente,
+depois API, depois web, depois seguranca multiempresa, depois fluxos de negocio.
+
+## Nivel 1 - Smoke tests
+
+Validam se o projeto liga.
+
+- `pnpm install` conclui sem erro.
+- `pnpm db:generate` gera Prisma Client.
+- `pnpm lint` passa.
+- `pnpm test` passa.
+- `pnpm build` passa.
+- `apps/web` builda com `.env.local`.
+- `apps/api` builda com Prisma gerado.
+- `GET /health` da web retorna `{ "status": "ok" }`.
+- `GET /api/health` da API retorna status e banco `ok`.
+
+## Nivel 2 - Ambiente local
+
+Validam infraestrutura local.
+
+- `docker compose up -d` sobe PostgreSQL e Redis.
+- PostgreSQL aceita conexao usando `DATABASE_URL`.
+- Redis responde `PING`.
+- `pnpm db:migrate` roda migracao inicial.
+- `pnpm db:seed` cria permissoes, perfis e usuario admin.
+- Swagger abre em `http://localhost:3333/docs`.
+
+## Nivel 3 - Autenticacao
+
+Validam acesso basico.
+
+- Login com `admin@coragestao.local` e senha `Cora@12345` retorna `accessToken`.
+- Login com senha errada retorna `401`.
+- Login sem e-mail valido retorna `400`.
+- Rota protegida sem token retorna `401`.
+- Rota protegida com token invalido retorna `401`.
+- Rota protegida com token valido retorna dados da empresa.
+
+## Nivel 4 - Permissoes
+
+Validam RBAC por acao.
+
+- Usuario com `company:read` acessa `GET /api/companies/me`.
+- Usuario sem `company:update` nao acessa `PATCH /api/companies/me`.
+- Usuario com `users:invite` cria convite.
+- Usuario sem `users:invite` nao cria convite.
+- Guard de permissao exige todas as permissoes declaradas.
+- Nenhum endpoint critico depende apenas de `admin: true`.
+
+## Nivel 5 - Empresa ativa e isolamento
+
+Validam multiempresa.
+
+- Usuario da Empresa A nao acessa dados da Empresa B.
+- API deriva `companyId` do token, nao do corpo da requisicao.
+- Enviar `companyId` falso no body nao muda empresa ativa.
+- Convite criado na Empresa A nao cria vinculo com Empresa B.
+- Perfil da empresa atual altera somente a empresa do usuario autenticado.
+- Consultas de entidades de negocio sempre filtram por `companyId`.
+
+## Nivel 6 - Convites
+
+Validam ciclo de funcionario.
+
+- Admin cria convite com e-mail, nome e perfil.
+- Convite retorna token e data de expiracao.
+- Aceite de convite cria usuario quando e-mail ainda nao existe.
+- Aceite de convite vincula usuario existente quando e-mail ja existe.
+- Convite aceito muda status para `ACCEPTED`.
+- Convite expirado nao pode ser aceito.
+- Convite cancelado nao pode ser aceito.
+- Aceite registra auditoria.
+
+## Nivel 7 - Supabase no web
+
+Validam integracao front-end.
+
+- `NEXT_PUBLIC_SUPABASE_URL` existe em `apps/web/.env.local`.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` existe em `apps/web/.env.local`.
+- Server client cria instancia sem erro.
+- Browser client cria instancia sem erro.
+- Middleware chama `auth.getUser()` para refrescar sessao.
+- Pagina inicial renderiza mesmo se tabela `todos` estiver vazia.
+- Pagina inicial renderiza lista quando `todos` retorna dados.
+- Falha de permissao no Supabase nao quebra a tela.
+
+## Nivel 8 - API de dominio
+
+Validam os proximos modulos quando forem implementados.
+
+- Cliente pode ser criado com dados minimos.
+- Cliente inativo nao aparece em buscas padrao.
+- Produto do tipo `SERVICE` nao exige estoque.
+- Produto do tipo `PRODUCT` exige unidade e saldo.
+- Estoque nunca muda sem `InventoryMovement`.
+- Ajuste de estoque registra usuario, motivo, data e quantidade.
+- Produto com estoque abaixo do minimo aparece em alerta.
+
+## Nivel 9 - Venda transacional
+
+Validam fluxo critico do ERP.
+
+- Venda valida estoque antes de concluir.
+- Venda cria registro principal.
+- Venda cria itens.
+- Venda baixa estoque.
+- Venda cria movimentacoes de estoque.
+- Venda cria pagamentos.
+- Venda a vista cria movimento de caixa.
+- Venda fiado cria conta a receber.
+- Pagamento misto cria registros separados por forma.
+- Falha em qualquer etapa desfaz toda a transacao.
+- Cancelamento nao apaga venda.
+- Cancelamento cria estornos de estoque e financeiro.
+
+## Nivel 10 - Financeiro e caixa
+
+Validam contas e fluxo de caixa.
+
+- Conta a pagar nasce como `PENDING`.
+- Conta paga registra `paidAt`.
+- Conta vencida aparece como `OVERDUE`.
+- Conta cancelada nao entra no saldo aberto.
+- Conta a receber aceita pagamento parcial.
+- Recebimento alimenta caixa.
+- Pagamento de conta reduz caixa.
+- Fechamento de caixa calcula saldo esperado.
+- Diferenca de caixa fica registrada.
+
+## Nivel 11 - Relatorios
+
+Validam leitura operacional.
+
+- Dashboard mostra vendas do dia.
+- Dashboard mostra faturamento do mes.
+- Dashboard mostra ticket medio.
+- Dashboard mostra contas a pagar.
+- Dashboard mostra contas a receber.
+- Dashboard mostra produtos com estoque baixo.
+- Relatorio de vendas filtra por periodo.
+- Relatorio de vendas filtra por funcionario.
+- Relatorio de vendas filtra por forma de pagamento.
+- Lucro bruto estimado usa preco de custo salvo no item.
+
+## Nivel 12 - Adega
+
+Validam pacote especifico futuro.
+
+- Produto pode ter unidade, pack, caixa e fardo.
+- Venda de pack baixa fator equivalente em unidade-base.
+- Venda de caixa baixa fator equivalente em unidade-base.
+- Produto gelado e produto em estoque podem ter controle separado.
+- Cliente com limite de credito excedido bloqueia fiado.
+- Produto com casco retornavel registra deposito.
+- Perda ou quebra gera movimentacao propria.
+- Validade vencida gera alerta.
+- Entrega calcula taxa por regiao.
+
+## Prioridade de automacao
+
+Automatizar primeiro:
+
+- guards de auth e permissao;
+- cadastro de empresa;
+- login;
+- convite e aceite;
+- isolamento por empresa;
+- schema Prisma;
+- venda transacional quando modulo existir.
+
+Manter manual no inicio:
+
+- navegacao visual;
+- layout responsivo;
+- fluxo de operador em PDV;
+- conferencia de comprovante.
+
+## Ordem sugerida de execucao
+
+1. Rodar smoke tests.
+2. Subir ambiente local.
+3. Rodar migracao e seed.
+4. Validar login e rotas protegidas.
+5. Validar permissoes.
+6. Validar isolamento multiempresa.
+7. Validar convite.
+8. Validar web com Supabase.
+9. Implementar testes de dominio conforme cada modulo nascer.
+10. Validar venda transacional antes de qualquer modulo financeiro avancado.
+
+## Ferramentas sugeridas
+
+- Jest para unitarios da API.
+- Supertest para endpoints HTTP.
+- Prisma test database para integracao.
+- Playwright para fluxos web.
+- Testcontainers ou Docker Compose para PostgreSQL real.
+- Factories de dados por empresa para testes multiempresa.
+
+## Dados minimos para testes
+
+- Empresa A: `Adega Central`.
+- Empresa B: `Mercado Norte`.
+- Admin A com todas as permissoes.
+- Vendedor A sem permissao financeira.
+- Estoquista A sem permissao de venda.
+- Admin B com dados isolados.
+- Cliente fiado A.
+- Produto com estoque controlado.
+- Servico sem estoque.
+- Produto com unidade-base e pack.
+
+## Regras de parada
+
+Nao avancar para venda transacional se:
+
+- auth nao estiver validada;
+- permissoes nao estiverem validadas;
+- isolamento por empresa nao tiver teste;
+- migracao e seed nao rodarem limpos;
+- estoque ainda puder ser alterado sem movimentacao.

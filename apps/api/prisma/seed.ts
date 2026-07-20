@@ -1,0 +1,108 @@
+import { PrismaClient } from "@prisma/client";
+import * as bcrypt from "bcrypt";
+import { permissionCodes } from "@cora/shared";
+
+const prisma = new PrismaClient();
+
+const rolePermissions: Record<string, string[]> = {
+  Administrador: [...permissionCodes],
+  Gerente: permissionCodes.filter(
+    (code) => !["company:update", "users:update"].includes(code)
+  ),
+  Vendedor: [
+    "customers:read",
+    "customers:create",
+    "products:read",
+    "stock:read",
+    "sales:read",
+    "sales:create"
+  ],
+  Estoquista: [
+    "products:read",
+    "stock:read",
+    "stock:adjust",
+    "stock:receive"
+  ]
+};
+
+async function main() {
+  for (const code of permissionCodes) {
+    await prisma.permission.upsert({
+      where: { code },
+      update: {},
+      create: { code, description: code }
+    });
+  }
+
+  for (const [name, codes] of Object.entries(rolePermissions)) {
+    const role = await prisma.role.upsert({
+      where: { systemKey: name.toUpperCase() },
+      update: { name },
+      create: { name, systemKey: name.toUpperCase() }
+    });
+
+    const permissions = await prisma.permission.findMany({
+      where: { code: { in: codes } }
+    });
+
+    await prisma.rolePermission.deleteMany({ where: { roleId: role.id } });
+    await prisma.rolePermission.createMany({
+      data: permissions.map((permission) => ({
+        roleId: role.id,
+        permissionId: permission.id
+      })),
+      skipDuplicates: true
+    });
+  }
+
+  const company = await prisma.company.upsert({
+    where: { id: "seed-company" },
+    update: {},
+    create: {
+      id: "seed-company",
+      legalName: "Cora Gestao Demo LTDA",
+      tradeName: "Cora Demo",
+      document: "00000000000100",
+      email: "demo@coragestao.local"
+    }
+  });
+
+  const adminRole = await prisma.role.findUniqueOrThrow({
+    where: { systemKey: "ADMINISTRADOR" }
+  });
+
+  const user = await prisma.user.upsert({
+    where: { email: "admin@coragestao.local" },
+    update: {},
+    create: {
+      name: "Administrador",
+      email: "admin@coragestao.local",
+      passwordHash: await bcrypt.hash("Cora@12345", 10)
+    }
+  });
+
+  await prisma.employeeProfile.upsert({
+    where: {
+      companyId_userId: {
+        companyId: company.id,
+        userId: user.id
+      }
+    },
+    update: { roleId: adminRole.id },
+    create: {
+      companyId: company.id,
+      userId: user.id,
+      roleId: adminRole.id
+    }
+  });
+}
+
+main()
+  .finally(async () => {
+    await prisma.$disconnect();
+  })
+  .catch(async (error) => {
+    console.error(error);
+    await prisma.$disconnect();
+    process.exit(1);
+  });

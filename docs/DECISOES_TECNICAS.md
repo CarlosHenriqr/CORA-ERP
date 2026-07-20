@@ -1,0 +1,179 @@
+# Decisões técnicas
+
+Este documento registra as decisões iniciais do Cora Gestão. Uma decisão pode ser
+revisada, mas a alteração deve preservar aqui o motivo e o impacto da mudança.
+
+## DT-001 — Monorepo TypeScript
+
+**Status:** aceita
+
+O projeto será organizado como monorepo, inicialmente com:
+
+- `apps/web`: aplicação Next.js;
+- `apps/api`: API NestJS;
+- `packages/ui`: componentes compartilhados, quando necessário;
+- `packages/config`: configurações TypeScript, lint e formatação;
+- `packages/contracts`: contratos ou tipos compartilhados que não exponham o banco.
+
+O gerenciador de pacotes e a ferramenta de orquestração serão confirmados durante o
+bootstrap. Preferência inicial: pnpm workspaces com Turborepo.
+
+## DT-002 — Front-end
+
+**Status:** aceita
+
+- Next.js com App Router e TypeScript estrito.
+- Tailwind CSS e shadcn/ui para o sistema visual.
+- React Hook Form e Zod para formulários e validação no cliente.
+- TanStack Query para estado assíncrono da API.
+- Recharts para dashboards e relatórios visuais.
+
+O front-end não será a autoridade para permissões, preços, estoque ou totais. Essas
+regras serão validadas novamente pela API.
+
+## DT-003 — API e persistência
+
+**Status:** aceita
+
+- NestJS para modularização, injeção de dependências e documentação da API.
+- Prisma como ORM e PostgreSQL como banco relacional.
+- Swagger/OpenAPI para documentar os endpoints.
+- Jest para testes unitários e de integração.
+- Redis e BullMQ somente quando houver uma necessidade assíncrona concreta, como
+  notificações, relatórios pesados ou importações. Não serão dependências do primeiro
+  fluxo síncrono de vendas.
+
+## DT-004 — Multiempresa
+
+**Status:** aceita
+
+O modelo inicial será multi-tenant por coluna: toda entidade pertencente ao negócio
+terá `companyId`. A empresa ativa será obtida da identidade autenticada e nunca será
+aceita cegamente do corpo ou dos parâmetros da requisição.
+
+Regras obrigatórias:
+
+- consultas sempre filtradas pela empresa ativa;
+- chaves únicas compostas por `companyId` quando a unicidade for por empresa;
+- relacionamentos devem impedir referências entre empresas;
+- testes automatizados devem tentar acessar dados de outra empresa;
+- logs de auditoria devem guardar empresa, usuário, ação e data.
+
+Row Level Security do PostgreSQL poderá ser adicionada como segunda barreira após a
+validação da primeira versão da arquitetura.
+
+## DT-005 — Autenticação e autorização
+
+**Status:** aceita com provedor a definir
+
+A autenticação usará sessões seguras ou tokens de curta duração com renovação. O
+provedor ou implementação final será escolhido no bootstrap.
+
+A autorização usará RBAC com permissões granulares. Funções iniciais agrupam
+permissões, mas a API verifica ações como:
+
+- `sales.read`, `sales.create`, `sales.cancel`;
+- `inventory.read`, `inventory.adjust`;
+- `finance.read`, `finance.manage`;
+- `users.read`, `users.manage`;
+- `reports.read`.
+
+As funções iniciais serão Administrador, Gerente, Vendedor e Estoquista. Não será
+usado `admin: true` como único mecanismo de autorização.
+
+## DT-006 — Dinheiro, datas e documentos
+
+**Status:** aceita
+
+- Valores monetários serão armazenados com `Decimal` no banco.
+- Cálculos financeiros terão arredondamento explícito e serão feitos no servidor.
+- Instantes serão persistidos em UTC e exibidos no fuso da empresa.
+- CPF, CNPJ, telefone e CEP serão normalizados para armazenamento e formatados na UI.
+- CPF/CNPJ não serão tratados como identificadores globais obrigatoriamente únicos,
+  pois a regra de duplicidade deve respeitar a empresa e clientes sem documento.
+
+## DT-007 — Estoque auditável
+
+**Status:** aceita
+
+Nenhum caso de uso poderá apenas sobrescrever o saldo. Toda alteração criará uma
+movimentação imutável contendo produto, quantidade, tipo, responsável, data, motivo
+e origem relacionada.
+
+O saldo poderá ser mantido em uma projeção para leitura rápida, desde que seja
+atualizado na mesma transação e possa ser conciliado com as movimentações.
+Cancelamentos geram movimentações de estorno; registros históricos não são apagados.
+
+## DT-008 — Venda transacional
+
+**Status:** aceita
+
+A conclusão da venda será um único caso de uso transacional. Dentro da mesma
+transação PostgreSQL, a API deve:
+
+1. validar empresa, usuário, permissão, produtos e estoque;
+2. calcular preços, descontos, acréscimos e totais no servidor;
+3. criar venda, itens e pagamentos;
+4. baixar o saldo e registrar movimentações de estoque;
+5. criar contas a receber e movimentos de caixa aplicáveis;
+6. registrar auditoria e dados necessários ao comprovante.
+
+Processos externos, como envio de mensagens, serão disparados após o commit e devem
+ser idempotentes. A estratégia de concorrência de estoque será validada com testes,
+com preferência inicial por atualização condicional ou bloqueio de linha.
+
+## DT-009 — Produtos, serviços e apresentações
+
+**Status:** aceita
+
+Produtos controlam estoque; serviços não. Para produtos com apresentações, haverá
+uma unidade-base e fatores inteiros de conversão. Exemplo: unidade = 1, pack com 6 =
+6 e caixa com 12 = 12. A venda baixa a quantidade equivalente na unidade-base.
+
+Preço, código de barras e disponibilidade podem variar por apresentação. O uso de
+fatores fracionários só será incluído quando existir um caso real que o exija.
+
+## DT-010 — Exclusão, cancelamento e auditoria
+
+**Status:** aceita
+
+- Cadastros referenciados serão inativados, não apagados por padrão.
+- Vendas e lançamentos financeiros terão cancelamento ou estorno explícito.
+- Alterações sensíveis serão registradas em auditoria.
+- Endpoints de criação crítica deverão aceitar uma chave de idempotência quando
+  houver risco de repetição por falha de rede.
+
+## DT-011 — Infraestrutura
+
+**Status:** proposta, validar antes do deploy
+
+- Desenvolvimento local com Docker Compose para PostgreSQL e, quando necessário,
+  Redis.
+- Web na Vercel.
+- API em Railway, Render ou Fly.io.
+- PostgreSQL em Neon, Supabase ou Railway.
+- Redis no Upstash.
+- Arquivos em Cloudflare R2 ou serviço compatível com S3.
+- GitHub Actions para lint, testes, build e migrações controladas.
+
+O provedor final será decidido por custo, região, observabilidade, backup e facilidade
+de recuperação, não apenas pela camada gratuita.
+
+## DT-012 — Checagem estática da fundação
+
+**Status:** aceita
+
+Na Sprint 01, o comando `lint` permanece como `tsc --noEmit` com TypeScript estrito
+para web e API. A adoção de ESLint com flat config será avaliada em uma iteração
+futura, quando as regras de estilo e qualidade puderem ser definidas sem ampliar o
+escopo da fundação.
+
+## Questões em aberto
+
+- Provedor e estratégia de autenticação.
+- Ferramenta definitiva do monorepo.
+- Política de numeração de vendas e comprovantes por empresa.
+- Requisitos fiscais; emissão fiscal não faz parte do MVP até definição explícita.
+- Política de retenção e anonimização de dados conforme LGPD.
+- Canal de convite e recuperação de senha.
+- Provedores finais de hospedagem, arquivos e e-mail.
