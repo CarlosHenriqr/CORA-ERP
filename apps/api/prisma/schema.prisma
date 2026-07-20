@@ -99,6 +99,7 @@ model Company {
   cashMovements      CashMovement[]
   invitations        Invitation[]
   auditLogs          AuditLog[]
+  modules            CompanyModule[]
 
   @@index([document])
 }
@@ -525,4 +526,19 @@ model PasswordResetToken {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model CompanyModule {
+  id        String   @id @default(cuid())
+  companyId String
+  code      String
+  enabled   Boolean  @default(true)
+  config    Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, code])
+  @@index([companyId, enabled])
 }

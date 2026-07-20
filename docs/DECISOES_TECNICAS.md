@@ -180,6 +180,54 @@ Convites e recuperacao passam por um `EmailService` local que registra o envio e
 log. A resposta da API nao retorna tokens sensiveis. Para producao, este servico deve
 ser substituido por SMTP ou provedor transacional mantendo o mesmo contrato interno.
 
+## DT-014 — Módulos ativos e presets por empresa
+
+**Status:** proposta para a Sprint 03
+
+Cada empresa terá uma configuração persistida dos módulos ativos. O catálogo de
+módulos será definido pela aplicação e cada módulo declarará suas dependências. O
+núcleo de empresa, identidade, usuários, permissões e auditoria não poderá ser
+desativado.
+
+Presets por segmento serão conjuntos versionados de módulos e configurações iniciais,
+aplicados no onboarding. Eles não serão um tipo permanente da empresa: depois da
+criação, o administrador poderá personalizar os módulos disponíveis.
+
+A autorização efetiva exigirá as duas condições: módulo ativo para a empresa e
+permissão da ação para o usuário. A UI usará a mesma configuração para navegação e
+ações, mas a API continuará sendo a autoridade. Desativação será reversível e não
+apagará dados do domínio.
+
+## DT-015 — Separação entre operação e registro clínico
+
+**Status:** proposta para o pacote de clínicas
+
+Agenda, recepção e cobrança pertencem à operação administrativa. Prontuário,
+evolução, documentos assistenciais e anexos clínicos pertencem a um contexto sensível
+separado e não serão armazenados como observações comuns do paciente.
+
+O acesso clínico exigirá empresa ativa, módulo habilitado, permissão, papel
+profissional e vínculo aplicável com o atendimento. Perfis administrativos não terão
+acesso implícito. Leituras, exportações e alterações relevantes serão auditadas, e
+retificações preservarão versões anteriores.
+
+O pacote não prometerá conformidade automática. Regras de conteúdo, retenção,
+compartilhamento e emissão de documentos serão validadas por profissão e com os
+responsáveis técnicos antes da entrada em produção.
+
+## DT-016 — Conformidade como gate de liberação
+
+**Status:** proposta para segmentos regulados
+
+Funcionalidades de segmentos regulados não serão liberadas com uma declaração
+genérica de conformidade. Cada pacote terá matriz de dados e normas, fontes oficiais
+datadas, responsável pela revisão, evidências de testes e aceite de profissionais ou
+responsáveis técnicos dos pilotos.
+
+O gate pode bloquear a produção mesmo quando o código estiver concluído. Mudanças
+regulatórias relevantes geram avaliação de impacto, e a ativação de uma nova profissão
+exige revisão específica.
+
 ## Questões em aberto
 
 - Provedor final de autenticacao, caso JWT proprio deixe de atender o produto.

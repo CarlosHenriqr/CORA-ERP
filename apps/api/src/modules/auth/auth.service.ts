@@ -13,6 +13,8 @@ import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { RegisterCompanyDto } from "./dto/register-company.dto";
 import { RequestAccessRecoveryDto } from "./dto/request-access-recovery.dto";
 import { ResetAccessDto } from "./dto/reset-access.dto";
+import { CompanyModulesService } from "../company-modules/company-modules.service";
+import { modulePresets } from "@cora/shared";
 
 @Injectable()
 export class AuthService {
@@ -20,7 +22,8 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly auditService: AuditService,
-    private readonly emailService: EmailService
+    private readonly emailService: EmailService,
+    private readonly companyModulesService: CompanyModulesService
   ) {}
 
   async login(dto: LoginDto) {
@@ -111,6 +114,14 @@ export class AuthService {
           userId: user.id,
           roleId: adminRole.id
         }
+      });
+
+      await tx.companyModule.createMany({
+        data: modulePresets.COMERCIO.map((code) => ({
+          companyId: company.id,
+          code,
+          enabled: true
+        }))
       });
 
       await tx.auditLog.create({
@@ -283,6 +294,9 @@ export class AuthService {
       ({ permission }) => permission.code
     );
     const refreshToken = this.createOpaqueToken();
+    const modules = await this.companyModulesService.getActiveCodes(
+      membership.companyId
+    );
 
     await this.prisma.refreshToken.create({
       data: {
@@ -306,7 +320,8 @@ export class AuthService {
         email: user.email,
         companyId: membership.companyId,
         companyName: membership.company.tradeName ?? membership.company.legalName,
-        permissions
+        permissions,
+        modules
       }
     };
   }

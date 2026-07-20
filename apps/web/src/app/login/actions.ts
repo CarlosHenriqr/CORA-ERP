@@ -13,6 +13,7 @@ type LoginResponse = {
     companyId: string;
     companyName: string;
     permissions: string[];
+    modules: string[];
   };
 };
 
@@ -48,6 +49,12 @@ export async function loginAction(formData: FormData) {
     maxAge: 60 * 60 * 24 * 30
   });
   cookieStore.set("cora_permissions", session.user.permissions.join(","), {
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 15
+  });
+  cookieStore.set("cora_modules", session.user.modules.join(","), {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",

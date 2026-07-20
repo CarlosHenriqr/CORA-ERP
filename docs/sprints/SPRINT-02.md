@@ -1,6 +1,6 @@
 # Sprint 02 - Empresa, autenticacao e permissoes
 
-**Estado:** concluida localmente  
+**Estado:** concluida
 **Objetivo:** permitir acesso seguro e isolado ao ambiente de cada empresa.
 
 ## Concluido
@@ -23,7 +23,7 @@
 - [x] Testar tentativas de acesso entre empresas com banco real.
 - [x] Rodar migracao real depois que Docker/PostgreSQL estiver disponivel.
 
-## Pendente
+## Evolucao de producao
 
 - [ ] Trocar o provedor de e-mail local por SMTP ou servico transacional em producao.
 

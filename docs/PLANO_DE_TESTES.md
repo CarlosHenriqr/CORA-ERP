@@ -102,6 +102,21 @@ Validam os proximos modulos quando forem implementados.
 - Ajuste de estoque registra usuario, motivo, data e quantidade.
 - Produto com estoque abaixo do minimo aparece em alerta.
 
+## Nivel 8.1 - Configuração modular
+
+Validam módulos ativos e presets por empresa.
+
+- Empresa nova pode aplicar um preset ou escolher módulos manualmente.
+- Preset de adega e preset de serviços produzem conjuntos diferentes de módulos.
+- Administrador pode personalizar os módulos depois de aplicar o preset.
+- Módulo com dependência ausente não pode ser ativado.
+- Módulo obrigatório não pode ser desativado.
+- Módulo desativado some da navegação.
+- Endpoint de módulo desativado é rejeitado mesmo com permissão de usuário.
+- Usuário sem permissão continua bloqueado quando o módulo está ativo.
+- Desativar e reativar um módulo preserva os dados existentes.
+- Alterações de módulos são isoladas por empresa e registradas em auditoria.
+
 ## Nivel 9 - Venda transacional
 
 Validam fluxo critico do ERP.
@@ -161,6 +176,24 @@ Validam pacote especifico futuro.
 - Perda ou quebra gera movimentacao propria.
 - Validade vencida gera alerta.
 - Entrega calcula taxa por regiao.
+
+## Nivel 13 - Clínicas
+
+Validam o pacote vertical para clínicas quando ele for implementado.
+
+- Agendamento impede conflito de profissional, sala e equipamento.
+- Disponibilidade recorrente respeita bloqueios, férias e duração do serviço.
+- Recepção confirma, faz check-in, cancela e reagenda sem acessar prontuário.
+- Lista de espera pode ocupar um horário liberado sem criar duplicidade.
+- Atendimento fica vinculado ao paciente, profissional, empresa e agendamento.
+- Profissional sem vínculo não acessa registro clínico de outro atendimento.
+- Registro clínico assinado não é sobrescrito; correção cria versão ou retificação.
+- Leitura, alteração e exportação de conteúdo clínico geram auditoria.
+- Notificações e logs não expõem diagnóstico, evolução ou conteúdo sensível.
+- Cobrança, estorno, pacote de sessões e repasse conciliam com o atendimento.
+- Clínicas diferentes não acessam pacientes, agendas, arquivos ou prontuários entre si.
+- Desativar e reativar o módulo preserva os registros existentes.
+- Backup e restauração recuperam dados clínicos mantendo isolamento e auditoria.
 
 ## Prioridade de automacao
 

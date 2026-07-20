@@ -22,6 +22,7 @@ export async function POST() {
     "cora_access_token",
     "cora_refresh_token",
     "cora_permissions",
+    "cora_modules",
     "cora_user_name",
     "cora_company_name"
   ]) {

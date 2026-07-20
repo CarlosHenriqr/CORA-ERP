@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import * as bcrypt from "bcrypt";
-import { permissionCodes } from "@cora/shared";
+import { modulePresets, permissionCodes } from "@cora/shared";
 
 const prisma = new PrismaClient();
 
@@ -95,6 +95,14 @@ async function main() {
       roleId: adminRole.id
     }
   });
+
+  for (const code of modulePresets.COMERCIO) {
+    await prisma.companyModule.upsert({
+      where: { companyId_code: { companyId: company.id, code } },
+      update: { enabled: true },
+      create: { companyId: company.id, code, enabled: true }
+    });
+  }
 }
 
 main()

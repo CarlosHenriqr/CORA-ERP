@@ -17,9 +17,9 @@ parcial permanece em **Pendente**, com observação quando necessário.
 | Sprint | Tema | Estado |
 | --- | --- | --- |
 | [00](SPRINT-00.md) | Descoberta e decisões técnicas | Concluída |
-| [01](SPRINT-01.md) | Fundação do monorepo e ambiente local | Aguardando CI |
-| [02](SPRINT-02.md) | Empresa, autenticação e permissões | Concluida localmente |
-| [03](SPRINT-03.md) | Clientes, fornecedores e catálogo | Não iniciada |
+| [01](SPRINT-01.md) | Fundação do monorepo e ambiente local | Concluída |
+| [02](SPRINT-02.md) | Empresa, autenticação e permissões | Concluída |
+| [03](SPRINT-03.md) | Configuração modular, clientes, fornecedores e catálogo | Em andamento |
 | [04](SPRINT-04.md) | Estoque auditável | Não iniciada |
 | [05](SPRINT-05.md) | PDV e venda transacional | Não iniciada |
 | [06](SPRINT-06.md) | Financeiro e caixa | Não iniciada |
@@ -27,3 +27,18 @@ parcial permanece em **Pendente**, com observação quando necessário.
 
 As sprints representam incrementos, não estimativas fechadas de duração. O escopo
 deve ser reavaliado ao final de cada uma.
+
+## Evolução pós-MVP
+
+Depois de validar os primeiros clientes, ampliar os presets por segmento com base em
+uso real. Possíveis presets incluem adega, varejo, serviços profissionais e clínica.
+
+Clínicas terão uma trilha vertical própria, começando por pacientes, profissionais,
+agenda, recursos, cobrança e repasses. Prontuário e demais dados assistenciais entram
+em uma etapa separada, com autorização e auditoria reforçadas. Ver
+[Pacote para clínicas](../PACOTE-CLINICAS.md).
+
+A liberação assistencial segue o
+[gate de conformidade brasileira](../CONFORMIDADE-CLINICAS-BR.md). Depois do MVP e
+dos pilotos de clínicas, novos segmentos seguem a
+[estratégia de expansão por verticais](../ESTRATEGIA-VERTICAIS.md).

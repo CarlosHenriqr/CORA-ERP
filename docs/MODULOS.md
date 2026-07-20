@@ -3,6 +3,29 @@
 Os módulos representam limites de negócio. A divisão evita concentrar regras em um
 único serviço e orienta tanto a API quanto o backlog.
 
+## Configuração modular por empresa
+
+Cada empresa poderá ativar somente os módulos que fazem sentido para sua operação.
+O cadastro inicial oferecerá presets por segmento, como comércio, adega e serviços,
+mas o preset será apenas um ponto de partida: o administrador poderá personalizar a
+seleção depois.
+
+Regras obrigatórias:
+
+- empresa, identidade, usuários, permissões e auditoria formam o núcleo obrigatório;
+- módulos opcionais possuem dependências explícitas; vendas, por exemplo, não pode
+  ser ativado sem catálogo;
+- um módulo desativado não aparece na navegação e seus endpoints são bloqueados pela
+  API, mesmo que o usuário possua uma permissão antiga relacionada a ele;
+- ativar um módulo não concede permissões automaticamente aos usuários;
+- desativar um módulo preserva seus dados e exige confirmação quando houver
+  operações ou integrações dependentes;
+- presets não fixam a empresa a um segmento e não substituem configurações,
+  permissões ou regras de negócio específicas.
+
+O primeiro corte terá um catálogo fechado de módulos suportados. Um marketplace de
+extensões ou módulos instaláveis de terceiros fica fora do MVP.
+
 ## Dependências principais
 
 ```text
@@ -121,3 +144,15 @@ gelado.
 O pacote não deve criar uma segunda implementação de vendas ou estoque: ele adiciona
 configurações e capacidades aos módulos centrais.
 
+## 14. Pacote para clínicas
+
+Extensão vertical para consultórios e clínicas pequenas ou médias. Inclui pacientes,
+responsáveis, profissionais, especialidades, agenda, salas, recursos, confirmação,
+atendimentos, cobrança, repasses e indicadores operacionais.
+
+O registro clínico é um submódulo sensível e opcional, com autorização e auditoria
+próprias. A recepção pode operar agenda e financeiro sem acessar prontuários. Presets
+iniciais atendem consultório individual, clínica de psicologia e clínica
+multiprofissional, sempre com personalização posterior.
+
+O escopo detalhado está em [Pacote para clínicas](PACOTE-CLINICAS.md).
