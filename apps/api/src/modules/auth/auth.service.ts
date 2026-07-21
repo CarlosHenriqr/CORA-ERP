@@ -23,7 +23,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly auditService: AuditService,
     private readonly emailService: EmailService,
-    private readonly companyModulesService: CompanyModulesService
+    private readonly companyModulesService: CompanyModulesService,
   ) {}
 
   async login(dto: LoginDto) {
@@ -33,17 +33,22 @@ export class AuthService {
         memberships: {
           include: {
             company: true,
-            role: { include: { permissions: { include: { permission: true } } } }
-          }
-        }
-      }
+            role: {
+              include: { permissions: { include: { permission: true } } },
+            },
+          },
+        },
+      },
     });
 
     if (!user || !user.passwordHash) {
       throw new UnauthorizedException("Invalid credentials");
     }
 
-    const passwordMatches = await bcrypt.compare(dto.password, user.passwordHash);
+    const passwordMatches = await bcrypt.compare(
+      dto.password,
+      user.passwordHash,
+    );
     if (!passwordMatches) {
       throw new UnauthorizedException("Invalid credentials");
     }
@@ -54,7 +59,7 @@ export class AuthService {
   async refresh(dto: RefreshTokenDto) {
     const tokenHash = this.hashToken(dto.refreshToken);
     const storedToken = await this.prisma.refreshToken.findUnique({
-      where: { tokenHash }
+      where: { tokenHash },
     });
 
     if (
@@ -67,7 +72,7 @@ export class AuthService {
 
     await this.prisma.refreshToken.update({
       where: { id: storedToken.id },
-      data: { revokedAt: new Date() }
+      data: { revokedAt: new Date() },
     });
 
     return this.createSession(storedToken.userId);
@@ -77,18 +82,28 @@ export class AuthService {
     await this.prisma.refreshToken.updateMany({
       where: {
         tokenHash: this.hashToken(dto.refreshToken),
-        revokedAt: null
+        revokedAt: null,
       },
-      data: { revokedAt: new Date() }
+      data: { revokedAt: new Date() },
     });
 
     return { status: "ok" };
   }
 
   async registerCompany(dto: RegisterCompanyDto) {
+    if (dto.modulePreset && dto.enabledModules) {
+      throw new BadRequestException(
+        "Choose a preset or a custom module selection, not both",
+      );
+    }
+    const requestedModules =
+      dto.enabledModules ?? modulePresets[dto.modulePreset ?? "COMERCIO"];
+    const enabledModules = this.companyModulesService.validate([
+      ...requestedModules,
+    ]);
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const adminRole = await this.prisma.role.findUniqueOrThrow({
-      where: { systemKey: "ADMINISTRADOR" }
+      where: { systemKey: "ADMINISTRADOR" },
     });
 
     const result = await this.prisma.$transaction(async (tx) => {
@@ -96,32 +111,32 @@ export class AuthService {
         data: {
           legalName: dto.companyLegalName,
           tradeName: dto.companyTradeName,
-          email: dto.email
-        }
+          email: dto.email,
+        },
       });
 
       const user = await tx.user.create({
         data: {
           name: dto.name,
           email: dto.email,
-          passwordHash
-        }
+          passwordHash,
+        },
       });
 
       await tx.employeeProfile.create({
         data: {
           companyId: company.id,
           userId: user.id,
-          roleId: adminRole.id
-        }
+          roleId: adminRole.id,
+        },
       });
 
       await tx.companyModule.createMany({
-        data: modulePresets.COMERCIO.map((code) => ({
+        data: enabledModules.map((code) => ({
           companyId: company.id,
           code,
-          enabled: true
-        }))
+          enabled: true,
+        })),
       });
 
       await tx.auditLog.create({
@@ -130,8 +145,8 @@ export class AuthService {
           userId: user.id,
           action: "company.register",
           entity: "Company",
-          entityId: company.id
-        }
+          entityId: company.id,
+        },
       });
 
       return { company, user };
@@ -139,13 +154,13 @@ export class AuthService {
 
     return {
       companyId: result.company.id,
-      userId: result.user.id
+      userId: result.user.id,
     };
   }
 
   async acceptInvite(dto: AcceptInviteDto) {
     const invitation = await this.prisma.invitation.findUniqueOrThrow({
-      where: { token: dto.token }
+      where: { token: dto.token },
     });
 
     if (invitation.status !== "PENDING" || invitation.expiresAt < new Date()) {
@@ -160,35 +175,35 @@ export class AuthService {
         update: {
           name: invitation.name,
           passwordHash,
-          status: "ACTIVE"
+          status: "ACTIVE",
         },
         create: {
           email: invitation.email,
           name: invitation.name,
           passwordHash,
-          status: "ACTIVE"
-        }
+          status: "ACTIVE",
+        },
       });
 
       await tx.employeeProfile.upsert({
         where: {
           companyId_userId: {
             companyId: invitation.companyId,
-            userId: acceptedUser.id
-          }
+            userId: acceptedUser.id,
+          },
         },
         update: { roleId: invitation.roleId, status: "ACTIVE" },
         create: {
           companyId: invitation.companyId,
           userId: acceptedUser.id,
           roleId: invitation.roleId,
-          status: "ACTIVE"
-        }
+          status: "ACTIVE",
+        },
       });
 
       await tx.invitation.update({
         where: { id: invitation.id },
-        data: { status: "ACCEPTED", acceptedAt: new Date() }
+        data: { status: "ACCEPTED", acceptedAt: new Date() },
       });
 
       await tx.auditLog.create({
@@ -197,8 +212,8 @@ export class AuthService {
           userId: acceptedUser.id,
           action: "users.invite.accept",
           entity: "Invitation",
-          entityId: invitation.id
-        }
+          entityId: invitation.id,
+        },
       });
 
       return acceptedUser;
@@ -209,7 +224,7 @@ export class AuthService {
       userId: user.id,
       action: "auth.login_after_invite",
       entity: "User",
-      entityId: user.id
+      entityId: user.id,
     });
 
     return { userId: user.id };
@@ -217,7 +232,7 @@ export class AuthService {
 
   async requestAccessRecovery(dto: RequestAccessRecoveryDto) {
     const user = await this.prisma.user.findUnique({
-      where: { email: dto.email }
+      where: { email: dto.email },
     });
 
     if (user) {
@@ -226,25 +241,25 @@ export class AuthService {
         data: {
           userId: user.id,
           tokenHash: this.hashToken(token),
-          expiresAt: new Date(Date.now() + 1000 * 60 * 60)
-        }
+          expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+        },
       });
 
       await this.emailService.sendPasswordRecovery({
         to: user.email,
-        resetUrl: this.buildAppUrl(`/recuperar-acesso?token=${token}`)
+        resetUrl: this.buildAppUrl(`/recuperar-acesso?token=${token}`),
       });
     }
 
     return {
       status: "ok",
-      message: "Se o e-mail existir, enviaremos instrucoes de recuperacao."
+      message: "Se o e-mail existir, enviaremos instrucoes de recuperacao.",
     };
   }
 
   async resetAccess(dto: ResetAccessDto) {
     const token = await this.prisma.passwordResetToken.findUnique({
-      where: { tokenHash: this.hashToken(dto.token) }
+      where: { tokenHash: this.hashToken(dto.token) },
     });
 
     if (!token || token.usedAt || token.expiresAt < new Date()) {
@@ -256,16 +271,16 @@ export class AuthService {
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: token.userId },
-        data: { passwordHash, status: "ACTIVE" }
+        data: { passwordHash, status: "ACTIVE" },
       }),
       this.prisma.passwordResetToken.update({
         where: { id: token.id },
-        data: { usedAt: new Date() }
+        data: { usedAt: new Date() },
       }),
       this.prisma.refreshToken.updateMany({
         where: { userId: token.userId, revokedAt: null },
-        data: { revokedAt: new Date() }
-      })
+        data: { revokedAt: new Date() },
+      }),
     ]);
 
     return { status: "ok" };
@@ -279,10 +294,12 @@ export class AuthService {
           where: { status: "ACTIVE", company: { status: "ACTIVE" } },
           include: {
             company: true,
-            role: { include: { permissions: { include: { permission: true } } } }
-          }
-        }
-      }
+            role: {
+              include: { permissions: { include: { permission: true } } },
+            },
+          },
+        },
+      },
     });
 
     const membership = user.memberships[0];
@@ -291,19 +308,19 @@ export class AuthService {
     }
 
     const permissions = membership.role.permissions.map(
-      ({ permission }) => permission.code
+      ({ permission }) => permission.code,
     );
     const refreshToken = this.createOpaqueToken();
     const modules = await this.companyModulesService.getActiveCodes(
-      membership.companyId
+      membership.companyId,
     );
 
     await this.prisma.refreshToken.create({
       data: {
         userId: user.id,
         tokenHash: this.hashToken(refreshToken),
-        expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30)
-      }
+        expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
+      },
     });
 
     return {
@@ -311,7 +328,7 @@ export class AuthService {
         sub: user.id,
         companyId: membership.companyId,
         roleId: membership.roleId,
-        permissions
+        permissions,
       }),
       refreshToken,
       user: {
@@ -319,10 +336,11 @@ export class AuthService {
         name: user.name,
         email: user.email,
         companyId: membership.companyId,
-        companyName: membership.company.tradeName ?? membership.company.legalName,
+        companyName:
+          membership.company.tradeName ?? membership.company.legalName,
         permissions,
-        modules
-      }
+        modules,
+      },
     };
   }
 

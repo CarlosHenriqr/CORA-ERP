@@ -11,7 +11,8 @@ import {
   ShieldCheck,
   ShoppingCart,
   UserRoundSearch,
-  Users
+  Users,
+  Truck,
 } from "lucide-react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -30,6 +31,7 @@ type PermissionCode =
   | "leads:read"
   | "users:invite"
   | "customers:read"
+  | "suppliers:read"
   | "products:read"
   | "stock:read"
   | "sales:create";
@@ -50,7 +52,7 @@ const metrics = [
   { label: "Vendas do dia", value: "R$ 0,00", icon: ShoppingCart },
   { label: "Faturamento do mes", value: "R$ 0,00", icon: BadgeDollarSign },
   { label: "Contas a receber", value: "R$ 0,00", icon: CreditCard },
-  { label: "Estoque baixo", value: "0 itens", icon: AlertTriangle }
+  { label: "Estoque baixo", value: "0 itens", icon: AlertTriangle },
 ];
 
 const modules: {
@@ -59,56 +61,72 @@ const modules: {
   icon: typeof Building2;
   permission: PermissionCode;
   moduleCode: ModuleCode;
+  href: string;
 }[] = [
   {
     name: "Empresa",
     status: "Sprint 1",
     icon: Building2,
     permission: "company:read",
-    moduleCode: "CORE"
+    moduleCode: "CORE",
+    href: "#",
   },
   {
     name: "Usuarios e permissoes",
     status: "Sprint 1",
     icon: ShieldCheck,
     permission: "users:invite",
-    moduleCode: "CORE"
+    moduleCode: "CORE",
+    href: "#",
   },
   {
     name: "Clientes",
     status: "Sprint 3",
     icon: Users,
     permission: "customers:read",
-    moduleCode: "CUSTOMERS"
+    moduleCode: "CUSTOMERS",
+    href: "/clientes",
   },
   {
     name: "Leads",
     status: "Sprint 3",
     icon: UserRoundSearch,
     permission: "leads:read",
-    moduleCode: "CRM"
+    moduleCode: "CRM",
+    href: "/leads",
+  },
+  {
+    name: "Fornecedores",
+    status: "Sprint 3",
+    icon: Truck,
+    permission: "suppliers:read",
+    moduleCode: "SUPPLIERS",
+    href: "/fornecedores",
   },
   {
     name: "Produtos",
     status: "Sprint 3",
     icon: PackageSearch,
     permission: "products:read",
-    moduleCode: "CATALOG"
+    moduleCode: "CATALOG",
+    href: "/produtos",
   },
   {
     name: "Estoque",
     status: "Sprint 4",
     icon: Boxes,
     permission: "stock:read",
-    moduleCode: "INVENTORY"
+    moduleCode: "INVENTORY",
+    href: "#",
   },
   {
     name: "Vendas",
     status: "Sprint 5",
     icon: ClipboardList,
     permission: "sales:create",
-    moduleCode: "SALES"
-  }
+    moduleCode: "SALES",
+    href: "#",
+  },
 ];
 
 export default async function Home() {
@@ -123,14 +141,14 @@ export default async function Home() {
     redirect("/login");
   }
 
-  const permissions = parsePermissions(
-    permissionsCookie
-  );
+  const permissions = parsePermissions(permissionsCookie);
   const activeModules = parseModules(modulesCookie);
   const userName = cookieStore.get("cora_user_name")?.value ?? "Usuario";
   const companyName = cookieStore.get("cora_company_name")?.value ?? "Empresa";
-  const visibleModules = modules.filter((item) =>
-    permissions.includes(item.permission) && activeModules.includes(item.moduleCode)
+  const visibleModules = modules.filter(
+    (item) =>
+      permissions.includes(item.permission) &&
+      activeModules.includes(item.moduleCode),
   );
   const canCreateSale =
     permissions.includes("sales:create") && activeModules.includes("SALES");
@@ -151,7 +169,7 @@ export default async function Home() {
           {visibleModules.map((item) => (
             <a
               className="flex items-center gap-3 rounded px-3 py-2 text-foreground hover:bg-slate-100"
-              href="#"
+              href={item.href}
               key={item.name}
             >
               <item.icon className="h-4 w-4" />
@@ -202,7 +220,10 @@ export default async function Home() {
         <div className="mx-auto max-w-6xl px-5 py-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {metrics.map((metric) => (
-              <div className="rounded border border-border bg-white p-4" key={metric.label}>
+              <div
+                className="rounded border border-border bg-white p-4"
+                key={metric.label}
+              >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="text-sm text-muted">{metric.label}</span>
                   <metric.icon className="h-4 w-4 text-primary" />
@@ -219,7 +240,10 @@ export default async function Home() {
               </div>
               <div className="divide-y divide-border">
                 {modules.map((item) => (
-                  <div className="flex items-center justify-between px-4 py-3" key={item.name}>
+                  <div
+                    className="flex items-center justify-between px-4 py-3"
+                    key={item.name}
+                  >
                     <div className="flex items-center gap-3">
                       <item.icon
                         className={`h-4 w-4 ${
@@ -255,7 +279,8 @@ export default async function Home() {
             <section className="rounded border border-border bg-white p-4">
               <h2 className="font-semibold">Sprint atual</h2>
               <p className="mt-2 text-sm text-muted">
-                Sprint 3: configuracao modular, clientes, fornecedores e catalogo.
+                Sprint 3: configuracao modular, clientes, fornecedores e
+                catalogo.
               </p>
               <div className="mt-4 h-2 rounded bg-slate-100">
                 <div className="h-2 w-full rounded bg-primary" />
@@ -293,14 +318,14 @@ function parsePermissions(value?: string): PermissionCode[] {
     ...modules.map((item) => item.permission),
     "company:update",
     "modules:read",
-    "modules:update"
+    "modules:update",
   ];
 
   return value
     .split(",")
     .map((permission) => permission.trim())
     .filter((permission): permission is PermissionCode =>
-      availablePermissions.includes(permission as PermissionCode)
+      availablePermissions.includes(permission as PermissionCode),
     );
 }
 
@@ -315,13 +340,13 @@ function parseModules(value?: string): ModuleCode[] {
     "SALES",
     "FINANCE",
     "REPORTS",
-    "ADEGA"
+    "ADEGA",
   ];
 
   return (value ?? "")
     .split(",")
     .map((module) => module.trim())
     .filter((module): module is ModuleCode =>
-      available.includes(module as ModuleCode)
+      available.includes(module as ModuleCode),
     );
 }

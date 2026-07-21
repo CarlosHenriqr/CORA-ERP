@@ -5,7 +5,7 @@ import {
   moduleDependencies,
   modulePresets,
   ModuleCode,
-  ModulePresetCode
+  ModulePresetCode,
 } from "@cora/shared";
 import { AuditService } from "../audit/audit.service";
 import { CurrentUser } from "../auth/current-user";
@@ -16,7 +16,7 @@ import { moduleCatalog } from "./module-catalog";
 export class CompanyModulesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly auditService: AuditService
+    private readonly auditService: AuditService,
   ) {}
 
   async getConfiguration(companyId: string) {
@@ -26,19 +26,19 @@ export class CompanyModulesService {
       enabledModules,
       catalog: moduleCatalog.map((module) => ({
         ...module,
-        enabled: enabledModules.includes(module.code)
+        enabled: enabledModules.includes(module.code),
       })),
       presets: Object.entries(modulePresets).map(([code, modules]) => ({
         code,
-        modules
-      }))
+        modules,
+      })),
     };
   }
 
   async getActiveCodes(companyId: string): Promise<ModuleCode[]> {
     const configured = await this.prisma.companyModule.findMany({
       where: { companyId, enabled: true },
-      select: { code: true }
+      select: { code: true },
     });
     const active = new Set<ModuleCode>(mandatoryModuleCodes);
 
@@ -63,10 +63,10 @@ export class CompanyModulesService {
           create: {
             companyId: user.companyId,
             code,
-            enabled: enabledSet.has(code)
-          }
-        })
-      )
+            enabled: enabledSet.has(code),
+          },
+        }),
+      ),
     );
 
     await this.auditService.record({
@@ -75,7 +75,7 @@ export class CompanyModulesService {
       action: "company.modules.update",
       entity: "Company",
       entityId: user.companyId,
-      metadata: { enabledModules }
+      metadata: { enabledModules },
     });
 
     return this.getConfiguration(user.companyId);
@@ -85,14 +85,17 @@ export class CompanyModulesService {
     return this.update(user, [...modulePresets[preset]]);
   }
 
-  private validate(requestedModules: ModuleCode[]) {
-    const enabled = new Set<ModuleCode>([...mandatoryModuleCodes, ...requestedModules]);
+  validate(requestedModules: ModuleCode[]) {
+    const enabled = new Set<ModuleCode>([
+      ...mandatoryModuleCodes,
+      ...requestedModules,
+    ]);
 
     for (const code of enabled) {
       for (const dependency of moduleDependencies[code] ?? []) {
         if (!enabled.has(dependency)) {
           throw new BadRequestException(
-            `Module ${code} requires module ${dependency}`
+            `Module ${code} requires module ${dependency}`,
           );
         }
       }
