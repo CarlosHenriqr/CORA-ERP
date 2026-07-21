@@ -48,6 +48,6 @@
 - Migração `20260721120000_sprint03_domains` aplicada no PostgreSQL local; quatro migrações em dia.
 - Seed real executado com permissões, perfis, administrador, módulos e unidades `UN`, `KG`, `L` e `H`.
 - `pnpm lint`: 2/2 tarefas aprovadas.
-- `pnpm test`: 11 suítes e 26 testes aprovados.
+- `pnpm test`: 11 suítes e 27 testes aprovados.
 - Integração PostgreSQL: isolamento multiempresa, preservação de dados, módulos independentes, conversão de lead e unicidade por empresa.
 - `pnpm build`: API Nest e web Next aprovadas; rotas `/clientes`, `/fornecedores`, `/produtos` e `/leads` geradas.
