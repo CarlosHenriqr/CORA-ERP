@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { getApiUrl } from "@/lib/api-url";
 
 export async function POST() {
   const cookieStore = cookies();
@@ -10,12 +11,12 @@ export async function POST() {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ refreshToken }),
-      cache: "no-store"
+      cache: "no-store",
     }).catch(() => undefined);
   }
 
   const response = NextResponse.redirect(new URL("/login", getAppUrl()), {
-    status: 303
+    status: 303,
   });
 
   for (const name of [
@@ -24,16 +25,12 @@ export async function POST() {
     "cora_permissions",
     "cora_modules",
     "cora_user_name",
-    "cora_company_name"
+    "cora_company_name",
   ]) {
     response.cookies.set(name, "", { path: "/", maxAge: 0 });
   }
 
   return response;
-}
-
-function getApiUrl() {
-  return (process.env.API_URL ?? "http://localhost:3333/api").replace(/\/$/, "");
 }
 
 function getAppUrl() {

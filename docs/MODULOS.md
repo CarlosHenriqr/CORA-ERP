@@ -33,7 +33,9 @@ Empresa e identidade
   └── Usuários e permissões
        ├── Cadastros ── Clientes, fornecedores, categorias e produtos
        ├── Estoque
-       ├── Vendas ───── Estoque + clientes + pagamentos
+       ├── Vendas ───── Catálogo + pagamentos
+       │                 ├── Produto físico exige estoque
+       │                 └── Fiado exige clientes + financeiro
        └── Financeiro ─ Vendas + contas + caixa
                             └── Dashboard e relatórios
 ```
@@ -105,9 +107,18 @@ Responsável pelo carrinho/PDV, cliente, itens, desconto, acréscimo, status,
 pagamentos, cancelamento e comprovante.
 
 **MVP:** dinheiro, PIX, débito, crédito, fiado e pagamento misto; venda à vista ou a
-prazo; baixa transacional de estoque.
+prazo; baixa transacional de estoque. Pagamento misto usa múltiplos registros com
+métodos reais. PIX e cartão são confirmados manualmente, sem gateway.
 
-Entrega, comandas e integrações fiscais não fazem parte do primeiro corte.
+Serviços podem ser vendidos sem o módulo de estoque. Produtos físicos exigem
+`INVENTORY` ativo e saldo-base suficiente. Fiado exige cliente, `CUSTOMERS`,
+`FINANCE`, limite disponível e parcelas válidas.
+
+A Sprint 05 cria recebíveis e movimentos automáticos originados pela venda. O módulo
+financeiro completa sua gestão, recebimentos, sessões de caixa e conciliação.
+
+Entrega, comandas, lote automático e integrações fiscais não fazem parte do primeiro
+corte. O comprovante do PDV é operacional e explicitamente não fiscal.
 
 ## 8. Contas a pagar
 

@@ -117,7 +117,7 @@ const modules: {
     icon: Boxes,
     permission: "stock:read",
     moduleCode: "INVENTORY",
-    href: "#",
+    href: "/estoque",
   },
   {
     name: "Vendas",
@@ -279,13 +279,12 @@ export default async function Home() {
             <section className="rounded border border-border bg-white p-4">
               <h2 className="font-semibold">Sprint atual</h2>
               <p className="mt-2 text-sm text-muted">
-                Sprint 3: configuracao modular, clientes, fornecedores e
-                catalogo.
+                Sprint 4: estoque auditavel, movimentacoes e conciliacao.
               </p>
               <div className="mt-4 h-2 rounded bg-slate-100">
                 <div className="h-2 w-full rounded bg-primary" />
               </div>
-              <p className="mt-2 text-xs text-muted">Sprint 3 em andamento</p>
+              <p className="mt-2 text-xs text-muted">Sprint 4 em andamento</p>
             </section>
           </div>
 

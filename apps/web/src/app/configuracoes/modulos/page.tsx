@@ -1,6 +1,7 @@
 import { ArrowLeft, CheckCircle2, Layers3 } from "lucide-react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getApiUrl } from "@/lib/api-url";
 import { applyPresetAction, updateModulesAction } from "./actions";
 
 type ModuleItem = {
@@ -19,13 +20,15 @@ type Configuration = {
 };
 
 export default async function ModulesPage({
-  searchParams
+  searchParams,
 }: {
   searchParams?: { error?: string; saved?: string };
 }) {
   const cookieStore = cookies();
   const accessToken = cookieStore.get("cora_access_token")?.value;
-  const permissions = (cookieStore.get("cora_permissions")?.value ?? "").split(",");
+  const permissions = (cookieStore.get("cora_permissions")?.value ?? "").split(
+    ",",
+  );
 
   if (!accessToken) {
     redirect("/login");
@@ -36,7 +39,7 @@ export default async function ModulesPage({
 
   const response = await fetch(`${getApiUrl()}/modules`, {
     headers: { authorization: `Bearer ${accessToken}` },
-    cache: "no-store"
+    cache: "no-store",
   });
 
   if (response.status === 401) {
@@ -52,7 +55,10 @@ export default async function ModulesPage({
   return (
     <main className="min-h-screen px-5 py-8">
       <div className="mx-auto max-w-4xl">
-        <a className="mb-5 inline-flex items-center gap-2 text-sm text-muted" href="/">
+        <a
+          className="mb-5 inline-flex items-center gap-2 text-sm text-muted"
+          href="/"
+        >
           <ArrowLeft className="h-4 w-4" /> Voltar ao painel
         </a>
 
@@ -63,7 +69,8 @@ export default async function ModulesPage({
           <div>
             <h1 className="text-2xl font-semibold">Modulos da empresa</h1>
             <p className="text-sm text-muted">
-              Escolha preset ou personalize. Dados permanecem ao desativar modulo.
+              Escolha preset ou personalize. Dados permanecem ao desativar
+              modulo.
             </p>
           </div>
         </div>
@@ -113,8 +120,12 @@ export default async function ModulesPage({
                   value={module.code}
                 />
                 <span>
-                  <span className="block text-sm font-semibold">{module.name}</span>
-                  <span className="mt-1 block text-xs text-muted">{module.description}</span>
+                  <span className="block text-sm font-semibold">
+                    {module.name}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted">
+                    {module.description}
+                  </span>
                   {module.dependencies.length ? (
                     <span className="mt-2 block text-xs text-muted">
                       Depende de: {module.dependencies.join(", ")}
@@ -141,8 +152,4 @@ export default async function ModulesPage({
       </div>
     </main>
   );
-}
-
-function getApiUrl() {
-  return (process.env.API_URL ?? "http://localhost:3333/api").replace(/\/$/, "");
 }

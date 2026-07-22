@@ -72,11 +72,11 @@ provedor ou implementação final será escolhido no bootstrap.
 A autorização usará RBAC com permissões granulares. Funções iniciais agrupam
 permissões, mas a API verifica ações como:
 
-- `sales.read`, `sales.create`, `sales.cancel`;
-- `inventory.read`, `inventory.adjust`;
-- `finance.read`, `finance.manage`;
-- `users.read`, `users.manage`;
-- `reports.read`.
+- `sales:read`, `sales:create`, `sales:discount`, `sales:cancel`;
+- `stock:read`, `stock:adjust`, `stock:receive`;
+- `finance:read`, `finance:create`, `finance:update`;
+- `users:read`, `users:update`, `users:invite`;
+- `reports:read`.
 
 As funções iniciais serão Administrador, Gerente, Vendedor e Estoquista. Não será
 usado `admin: true` como único mecanismo de autorização.
@@ -104,6 +104,10 @@ O saldo poderá ser mantido em uma projeção para leitura rápida, desde que se
 atualizado na mesma transação e possa ser conciliado com as movimentações.
 Cancelamentos geram movimentações de estorno; registros históricos não são apagados.
 
+No MVP, saldo negativo é sempre bloqueado. Operações agregam a necessidade por
+produto e atualizam saldos em ordem estável por meio de operação condicional. Se
+qualquer produto não possuir saldo-base suficiente, toda a transação falha.
+
 ## DT-008 — Venda transacional
 
 **Status:** aceita
@@ -119,8 +123,21 @@ transação PostgreSQL, a API deve:
 6. registrar auditoria e dados necessários ao comprovante.
 
 Processos externos, como envio de mensagens, serão disparados após o commit e devem
-ser idempotentes. A estratégia de concorrência de estoque será validada com testes,
-com preferência inicial por atualização condicional ou bloqueio de linha.
+ser idempotentes.
+
+O carrinho será persistido como `DRAFT`, sem reservar estoque ou congelar preço. A
+finalização recalculará os valores e exigirá `Idempotency-Key`, único por empresa,
+associado ao hash da requisição. Repetição com o mesmo conteúdo retornará a venda já
+criada; reutilização com conteúdo diferente retornará conflito. O número da venda
+será produzido por contador atômico por empresa.
+
+Pagamento misto será representado por múltiplos pagamentos com métodos reais, nunca
+por um método `MIXED`. Dinheiro poderá registrar valor entregue e troco; somente o
+valor aplicado compõe a receita. PIX e cartão terão confirmação manual no MVP.
+
+Venda de serviço não exige estoque. Venda de produto físico exige o módulo
+`INVENTORY` ativo. Fiado exige cliente, módulos `CUSTOMERS` e `FINANCE`, limite de
+crédito disponível e parcelas válidas.
 
 ## DT-009 — Produtos, serviços e apresentações
 
@@ -133,6 +150,10 @@ uma unidade-base e fatores inteiros de conversão. Exemplo: unidade = 1, pack co
 Preço, código de barras e disponibilidade podem variar por apresentação. O uso de
 fatores fracionários só será incluído quando existir um caso real que o exija.
 
+Produto e apresentação compartilharão um registro central de códigos de barras com
+unicidade por empresa. O item vendido preservará descrição, apresentação, fator,
+quantidade-base, preço, desconto e custo usados na operação.
+
 ## DT-010 — Exclusão, cancelamento e auditoria
 
 **Status:** aceita
@@ -142,6 +163,10 @@ fatores fracionários só será incluído quando existir um caso real que o exij
 - Alterações sensíveis serão registradas em auditoria.
 - Endpoints de criação crítica deverão aceitar uma chave de idempotência quando
   houver risco de repetição por falha de rede.
+- Cancelamento de venda concluída exigirá permissão e motivo, será idempotente e
+  criará estornos de estoque e financeiro na mesma transação.
+- Comprovantes operacionais serão identificados como não fiscais e não substituirão
+  NFC-e, NF-e ou NFS-e.
 
 ## DT-011 — Infraestrutura
 

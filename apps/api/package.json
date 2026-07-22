@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "nest start --watch",
+    "start": "node dist/src/main.js",
     "build": "nest build",
     "lint": "tsc --noEmit",
     "test": "jest",

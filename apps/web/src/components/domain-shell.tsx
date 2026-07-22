@@ -46,6 +46,23 @@ export function Search({
 export const inputClass = "rounded border border-border px-3 py-2 text-sm";
 export const buttonClass =
   "rounded bg-primary px-4 py-2 text-sm font-medium text-white";
+export function ActionNotice({
+  success,
+  error,
+}: {
+  success?: string;
+  error?: string;
+}) {
+  if (!success && !error) return null;
+  return (
+    <div
+      role="status"
+      className={`mb-4 rounded border px-4 py-3 text-sm ${error ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}
+    >
+      {error ?? success}
+    </div>
+  );
+}
 export function Pagination({
   page,
   total,

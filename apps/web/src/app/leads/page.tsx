@@ -1,10 +1,12 @@
 import {
   DomainShell,
+  ActionNotice,
   Pagination,
   Search,
   buttonClass,
   inputClass,
 } from "@/components/domain-shell";
+import { ConfirmSubmit } from "@/components/confirm-submit";
 import { coraApi } from "@/lib/cora-api";
 import {
   addLeadTask,
@@ -29,7 +31,14 @@ type Dashboard = {
 export default async function Leads({
   searchParams,
 }: {
-  searchParams: { search?: string; stage?: string; overdue?: string; page?: string };
+  searchParams: {
+    search?: string;
+    stage?: string;
+    overdue?: string;
+    page?: string;
+    success?: string;
+    error?: string;
+  };
 }) {
   const page = Number(searchParams.page ?? 1);
   const query = new URLSearchParams({ search: searchParams.search ?? "" });
@@ -45,6 +54,7 @@ export default async function Leads({
       title="Leads e funil"
       description="Oportunidades, tarefas, próximo contato e conversão auditada."
     >
+      <ActionNotice success={searchParams.success} error={searchParams.error} />
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <div className="rounded border bg-white p-3">
           Pipeline: R$ {Number(dash.totalEstimatedValue).toFixed(2)}
@@ -111,7 +121,12 @@ export default async function Leads({
                 ) : (
                   <form action={convertLead}>
                     <input type="hidden" name="id" value={x.id} />
-                    <button className="text-primary">Converter</button>
+                    <ConfirmSubmit
+                      className="text-primary"
+                      message="Converter este lead em cliente?"
+                    >
+                      Converter
+                    </ConfirmSubmit>
                   </form>
                 )}
               </div>
@@ -149,6 +164,12 @@ export default async function Leads({
                   <button className="rounded border px-3">Agendar</button>
                 </form>
               </div>
+              <a
+                className="mt-3 inline-block text-primary"
+                href={`/leads/${x.id}`}
+              >
+                Ver detalhes e histórico
+              </a>
             </article>
           ))
         ) : (
@@ -157,7 +178,12 @@ export default async function Leads({
           </p>
         )}
       </section>
-      <Pagination page={page} total={data.total} basePath="/leads" search={searchParams.search} />
+      <Pagination
+        page={page}
+        total={data.total}
+        basePath="/leads"
+        search={searchParams.search}
+      />
     </DomainShell>
   );
 }

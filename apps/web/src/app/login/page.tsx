@@ -1,5 +1,4 @@
 import { AlertCircle, LogIn } from "lucide-react";
-import { loginAction } from "./actions";
 
 type LoginPageProps = {
   searchParams?: {
@@ -30,7 +29,7 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
           </div>
         ) : null}
 
-        <form action={loginAction} className="space-y-4">
+        <form action="/session/login" method="post" className="space-y-4">
           <label className="block text-sm">
             <span className="mb-1 block font-medium">E-mail</span>
             <input

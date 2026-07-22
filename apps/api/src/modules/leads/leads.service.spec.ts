@@ -17,7 +17,7 @@ describe("LeadsService", () => {
       update: jest.fn(),
     },
     customer: { findFirst: jest.fn() },
-    employeeProfile: { findUnique: jest.fn() },
+    employeeProfile: { findUnique: jest.fn(), findMany: jest.fn() },
     $transaction: jest.fn(),
   };
   const audit = { record: jest.fn() };
@@ -74,5 +74,17 @@ describe("LeadsService", () => {
       ConflictException,
     );
     expect(prisma.lead.update).not.toHaveBeenCalled();
+  });
+
+  it("lists only active responsibles from the current company", async () => {
+    prisma.employeeProfile.findMany.mockResolvedValue([
+      { user: { id: "u1", name: "Ana", email: "ana@cora.local" } },
+    ]);
+    await expect(service.listResponsibles("c1")).resolves.toEqual([
+      { id: "u1", name: "Ana", email: "ana@cora.local" },
+    ]);
+    expect(prisma.employeeProfile.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { companyId: "c1", status: "ACTIVE" } }),
+    );
   });
 });

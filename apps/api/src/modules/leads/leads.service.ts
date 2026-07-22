@@ -110,6 +110,15 @@ export class LeadsService {
     };
   }
 
+  async listResponsibles(companyId: string) {
+    const employees = await this.prisma.employeeProfile.findMany({
+      where: { companyId, status: "ACTIVE" },
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { user: { name: "asc" } },
+    });
+    return employees.map((employee) => employee.user);
+  }
+
   async findOne(companyId: string, id: string) {
     const lead = await this.prisma.lead.findFirst({
       where: { id, companyId },

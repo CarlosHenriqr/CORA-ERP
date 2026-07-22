@@ -14,16 +14,16 @@ parcial permanece em **Pendente**, com observação quando necessário.
 
 ## Roadmap inicial
 
-| Sprint | Tema | Estado |
-| --- | --- | --- |
-| [00](SPRINT-00.md) | Descoberta e decisões técnicas | Concluída |
-| [01](SPRINT-01.md) | Fundação do monorepo e ambiente local | Concluída |
-| [02](SPRINT-02.md) | Empresa, autenticação e permissões | Concluída |
-| [03](SPRINT-03.md) | Configuração modular, clientes, fornecedores e catálogo | Em andamento |
-| [04](SPRINT-04.md) | Estoque auditável | Não iniciada |
-| [05](SPRINT-05.md) | PDV e venda transacional | Não iniciada |
-| [06](SPRINT-06.md) | Financeiro e caixa | Não iniciada |
-| [07](SPRINT-07.md) | Dashboard, relatórios e preparação do MVP | Não iniciada |
+| Sprint             | Tema                                                    | Estado       |
+| ------------------ | ------------------------------------------------------- | ------------ |
+| [00](SPRINT-00.md) | Descoberta e decisões técnicas                          | Concluída    |
+| [01](SPRINT-01.md) | Fundação do monorepo e ambiente local                   | Concluída    |
+| [02](SPRINT-02.md) | Empresa, autenticação e permissões                      | Concluída    |
+| [03](SPRINT-03.md) | Configuração modular, clientes, fornecedores e catálogo | Concluída    |
+| [04](SPRINT-04.md) | Estoque auditável                                       | Concluída    |
+| [05](SPRINT-05.md) | PDV e venda transacional                                | Não iniciada |
+| [06](SPRINT-06.md) | Financeiro e caixa                                      | Não iniciada |
+| [07](SPRINT-07.md) | Dashboard, relatórios e preparação do MVP               | Não iniciada |
 
 As sprints representam incrementos, não estimativas fechadas de duração. O escopo
 deve ser reavaliado ao final de cada uma.

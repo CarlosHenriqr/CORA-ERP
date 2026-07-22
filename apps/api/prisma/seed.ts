@@ -70,13 +70,18 @@ async function main() {
     where: { systemKey: "ADMINISTRADOR" },
   });
 
+  const adminPasswordHash = await bcrypt.hash("Cora@12345", 10);
   const user = await prisma.user.upsert({
     where: { email: "admin@coragestao.local" },
-    update: {},
+    update: {
+      name: "Administrador",
+      passwordHash: adminPasswordHash,
+      status: "ACTIVE",
+    },
     create: {
       name: "Administrador",
       email: "admin@coragestao.local",
-      passwordHash: await bcrypt.hash("Cora@12345", 10),
+      passwordHash: adminPasswordHash,
     },
   });
 

@@ -140,23 +140,34 @@ Validam captação, acompanhamento e conversão comercial.
 
 Validam fluxo critico do ERP.
 
-- Venda valida estoque antes de concluir.
-- Venda cria registro principal.
-- Venda cria itens.
-- Venda baixa estoque.
-- Venda cria movimentacoes de estoque.
-- Venda cria pagamentos.
-- Venda a vista cria movimento de caixa.
-- Venda fiado cria conta a receber.
-- Pagamento misto cria registros separados por forma.
+- Rascunho persiste no banco sem reservar estoque ou congelar preco.
+- Finalizacao recalcula precos e valores no servidor.
+- Venda cria registro principal, itens e pagamentos em uma transacao.
+- Apresentacao registra fator e baixa a quantidade-base correta.
+- Item preserva descricao, preco, desconto e custo historicos.
+- Servico pode ser vendido sem estoque.
+- Produto fisico exige modulo `INVENTORY` ativo e saldo suficiente.
+- Duas vendas concorrentes pelo ultimo saldo resultam em uma unica conclusao.
+- Venda a vista cria movimento financeiro automatico aplicavel.
+- Venda fiado exige cliente, limite e modulos necessarios e cria parcelas a receber.
+- Pagamento misto cria registros separados por forma; `MIXED` nao e persistido.
+- Dinheiro excedente gera troco sem aumentar a receita.
+- Desconto sem `sales:discount` e rejeitado.
+- Mesma chave idempotente e mesmo corpo retornam a venda existente.
+- Mesma chave idempotente com corpo diferente retorna `409`.
+- Numeros de venda concorrentes permanecem unicos e sequenciais por empresa.
 - Falha em qualquer etapa desfaz toda a transacao.
+- Empresa A nao acessa rascunho, venda ou comprovante da Empresa B.
 - Cancelamento nao apaga venda.
 - Cancelamento cria estornos de estoque e financeiro.
+- Cancelamento repetido nao duplica estornos.
+- Comprovante informa claramente que nao possui validade fiscal.
 
 ## Nivel 10 - Financeiro e caixa
 
 Validam contas e fluxo de caixa.
 
+- Financeiro reutiliza, sem duplicar, contas a receber originadas pela venda.
 - Conta a pagar nasce como `PENDING`.
 - Conta paga registra `paidAt`.
 - Conta vencida aparece como `OVERDUE`.

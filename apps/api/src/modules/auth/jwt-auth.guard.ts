@@ -2,10 +2,12 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
-  UnauthorizedException
+  UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { CurrentUser } from "./current-user";
+
+type JwtPayload = Omit<CurrentUser, "id"> & { sub?: string };
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -23,7 +25,21 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      request.user = await this.jwtService.verifyAsync<CurrentUser>(token);
+      const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
+      if (
+        !payload.sub ||
+        !payload.companyId ||
+        !payload.roleId ||
+        !Array.isArray(payload.permissions)
+      ) {
+        throw new UnauthorizedException("Invalid bearer token payload");
+      }
+      request.user = {
+        id: payload.sub,
+        companyId: payload.companyId,
+        roleId: payload.roleId,
+        permissions: payload.permissions,
+      };
       return true;
     } catch {
       throw new UnauthorizedException("Invalid bearer token");

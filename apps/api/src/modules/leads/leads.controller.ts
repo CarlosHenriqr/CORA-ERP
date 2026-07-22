@@ -49,6 +49,11 @@ export class LeadsController {
   ) {
     return this.service.dashboard(user.companyId, assigned);
   }
+  @Get("responsibles") @RequirePermissions("leads:read") responsibles(
+    @GetCurrentUser() user: CurrentUser,
+  ) {
+    return this.service.listResponsibles(user.companyId);
+  }
   @Get(":id") @RequirePermissions("leads:read") findOne(
     @GetCurrentUser() user: CurrentUser,
     @Param("id") id: string,

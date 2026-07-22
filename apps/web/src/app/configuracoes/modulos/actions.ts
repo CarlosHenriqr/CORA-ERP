@@ -2,6 +2,8 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getApiUrl } from "@/lib/api-url";
+import { useSecureCookies } from "@/lib/cookie-security";
 
 type ModuleResponse = {
   enabledModules: string[];
@@ -20,7 +22,7 @@ export async function applyPresetAction(formData: FormData) {
 async function sendConfiguration(
   path: string,
   method: "PATCH" | "POST",
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
 ) {
   const cookieStore = cookies();
   const accessToken = cookieStore.get("cora_access_token")?.value;
@@ -33,10 +35,10 @@ async function sendConfiguration(
     method,
     headers: {
       authorization: `Bearer ${accessToken}`,
-      "content-type": "application/json"
+      "content-type": "application/json",
     },
     body: JSON.stringify(body),
-    cache: "no-store"
+    cache: "no-store",
   });
 
   if (!response.ok) {
@@ -46,13 +48,9 @@ async function sendConfiguration(
   const configuration = (await response.json()) as ModuleResponse;
   cookieStore.set("cora_modules", configuration.enabledModules.join(","), {
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: useSecureCookies(),
     path: "/",
-    maxAge: 60 * 15
+    maxAge: 60 * 15,
   });
   redirect("/configuracoes/modulos?saved=1");
-}
-
-function getApiUrl() {
-  return (process.env.API_URL ?? "http://localhost:3333/api").replace(/\/$/, "");
 }
