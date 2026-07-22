@@ -125,7 +125,7 @@ const modules: {
     icon: ClipboardList,
     permission: "sales:create",
     moduleCode: "SALES",
-    href: "#",
+    href: "/vendas",
   },
 ];
 
@@ -279,12 +279,12 @@ export default async function Home() {
             <section className="rounded border border-border bg-white p-4">
               <h2 className="font-semibold">Sprint atual</h2>
               <p className="mt-2 text-sm text-muted">
-                Sprint 4: estoque auditavel, movimentacoes e conciliacao.
+                Sprint 5: PDV e venda transacional.
               </p>
               <div className="mt-4 h-2 rounded bg-slate-100">
                 <div className="h-2 w-full rounded bg-primary" />
               </div>
-              <p className="mt-2 text-xs text-muted">Sprint 4 em andamento</p>
+              <p className="mt-2 text-xs text-muted">Sprint 5 em andamento</p>
             </section>
           </div>
 

@@ -253,11 +253,26 @@ O gate pode bloquear a produção mesmo quando o código estiver concluído. Mud
 regulatórias relevantes geram avaliação de impacto, e a ativação de uma nova profissão
 exige revisão específica.
 
+## DT-017 — Venda transacional, idempotência e histórico
+
+**Status:** adotada na Sprint 05
+
+Finalização usa transação PostgreSQL `Serializable`. Baixas físicas são agregadas por
+produto, ordenadas e condicionadas ao saldo disponível. Número da venda vem de
+contador atômico da empresa. `Idempotency-Key` é única por empresa e vinculada ao
+hash do conteúdo; repetição idêntica retorna venda existente, conteúdo diferente
+gera conflito.
+
+Rascunho não reserva estoque nem congela preço. Venda concluída, itens, pagamentos e
+movimentos não são editados ou apagados. Cancelamento cria movimentos compensatórios.
+Pagamento misto usa várias linhas; não existe método persistido `MIXED`. Comprovante
+é operacional e declara explicitamente não substituir documento fiscal.
+
 ## Questões em aberto
 
 - Provedor final de autenticacao, caso JWT proprio deixe de atender o produto.
 - Ferramenta definitiva do monorepo.
-- Política de numeração de vendas e comprovantes por empresa.
+- Política de numeração fiscal; venda operacional usa contador atômico por empresa.
 - Requisitos fiscais; emissão fiscal não faz parte do MVP até definição explícita.
 - Política de retenção e anonimização de dados conforme LGPD.
 - Provedor transacional de e-mail para convite e recuperacao de senha em producao.

@@ -181,25 +181,24 @@ export class CatalogService {
       normalized.internalCode,
       normalized.barcode,
     );
-    const product = await this.prisma.product.create({
-      data: {
-        companyId: user.companyId,
-        ...normalized,
-        name: normalizeText(dto.name) as string,
-        unitConversions: dto.presentations?.length
-          ? {
-              create: dto.presentations.map((item) =>
-                this.presentationData(user.companyId, item),
-              ),
-            }
-          : undefined,
-      },
-      include: {
-        unitConversions: true,
-        category: true,
-        supplier: true,
-        unitOfMeasure: true,
-      },
+    await this.ensureBarcodeCodesAvailable(user.companyId, [
+      normalized.barcode,
+      ...(dto.presentations ?? []).map((item) => normalizeDigits(item.barcode)),
+    ]);
+    const product = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          companyId: user.companyId,
+          ...normalized,
+          name: normalizeText(dto.name) as string,
+          unitConversions: dto.presentations?.length
+            ? { create: dto.presentations.map((item) => this.presentationData(user.companyId, item)) }
+            : undefined,
+        },
+        include: { unitConversions: true, category: true, supplier: true, unitOfMeasure: true },
+      });
+      await this.replaceBarcodes(tx, user.companyId, created);
+      return created;
     });
     await this.record(user, "products.create", "Product", product.id);
     return product;
@@ -221,13 +220,19 @@ export class CatalogService {
       normalized.barcode,
       id,
     );
+    await this.ensureBarcodeCodesAvailable(
+      user.companyId,
+      [normalized.barcode, ...(dto.presentations ?? existing.unitConversions).map((item) => normalizeDigits(item.barcode))],
+      id,
+    );
     const product = await this.prisma.$transaction(async (tx) => {
       if (dto.presentations) {
+        await tx.catalogBarcode.deleteMany({ where: { productId: id, presentationId: { not: null } } });
         await tx.productUnitConversion.deleteMany({
           where: { productId: id, companyId: user.companyId },
         });
       }
-      return tx.product.update({
+      const updated = await tx.product.update({
         where: { id },
         data: {
           ...normalized,
@@ -249,6 +254,8 @@ export class CatalogService {
           unitOfMeasure: true,
         },
       });
+      await this.replaceBarcodes(tx, user.companyId, updated);
+      return updated;
     });
     await this.record(user, "products.update", "Product", id);
     return product;
@@ -262,14 +269,21 @@ export class CatalogService {
     await this.findProduct(user.companyId, productId);
     const barcode = normalizeDigits(dto.barcode);
     if (barcode) {
+      await this.ensureBarcodeCodesAvailable(user.companyId, [barcode]);
       const duplicate = await this.prisma.productUnitConversion.findFirst({
         where: { companyId: user.companyId, barcode },
       });
       if (duplicate)
         throw new ConflictException("Presentation barcode already exists");
     }
-    const presentation = await this.prisma.productUnitConversion.create({
-      data: { productId, ...this.presentationData(user.companyId, dto) },
+    const presentation = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.productUnitConversion.create({
+        data: { productId, ...this.presentationData(user.companyId, dto) },
+      });
+      if (created.barcode) await tx.catalogBarcode.create({
+        data: { companyId: user.companyId, code: created.barcode, productId, presentationId: created.id },
+      });
+      return created;
     });
     await this.record(
       user,
@@ -278,6 +292,32 @@ export class CatalogService {
       presentation.id,
     );
     return presentation;
+  }
+
+  async resolveBarcode(companyId: string, rawCode: string) {
+    const code = normalizeDigits(rawCode);
+    if (!code) throw new BadRequestException("CÃ³digo de barras invÃ¡lido");
+    const barcode = await this.prisma.catalogBarcode.findUnique({
+      where: { companyId_code: { companyId, code } },
+      include: { product: { include: { unitOfMeasure: true } }, presentation: true },
+    });
+    if (!barcode || !barcode.product.active || (barcode.presentation && !barcode.presentation.active)) {
+      throw new NotFoundException("CÃ³digo de barras nÃ£o encontrado");
+    }
+    return barcode;
+  }
+
+  private async replaceBarcodes(
+    tx: Prisma.TransactionClient,
+    companyId: string,
+    product: { id: string; barcode: string | null; unitConversions: Array<{ id: string; barcode: string | null }> },
+  ) {
+    await tx.catalogBarcode.deleteMany({ where: { companyId, productId: product.id } });
+    const codes = [
+      ...(product.barcode ? [{ companyId, code: product.barcode, productId: product.id }] : []),
+      ...product.unitConversions.flatMap((item) => item.barcode ? [{ companyId, code: item.barcode, productId: product.id, presentationId: item.id }] : []),
+    ];
+    if (codes.length) await tx.catalogBarcode.createMany({ data: codes });
   }
 
   private productData(
@@ -380,6 +420,26 @@ export class CatalogService {
     });
     if (duplicate)
       throw new ConflictException("Product code or barcode already exists");
+  }
+
+  private async ensureBarcodeCodesAvailable(
+    companyId: string,
+    values: Array<string | null | undefined>,
+    ignoredProductId?: string,
+  ) {
+    const codes = values.filter((value): value is string => Boolean(value));
+    if (new Set(codes).size !== codes.length) {
+      throw new ConflictException("CÃ³digo de barras repetido no produto");
+    }
+    if (!codes.length) return;
+    const duplicate = await this.prisma.catalogBarcode.findFirst({
+      where: {
+        companyId,
+        code: { in: codes },
+        ...(ignoredProductId ? { productId: { not: ignoredProductId } } : {}),
+      },
+    });
+    if (duplicate) throw new ConflictException("CÃ³digo de barras jÃ¡ utilizado");
   }
 
   private async requireCategory(companyId: string, id: string) {

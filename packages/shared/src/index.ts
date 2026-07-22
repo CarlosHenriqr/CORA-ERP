@@ -26,6 +26,7 @@ export const permissionCodes = [
   "stock:receive",
   "sales:read",
   "sales:create",
+  "sales:discount",
   "sales:cancel",
   "finance:read",
   "finance:create",

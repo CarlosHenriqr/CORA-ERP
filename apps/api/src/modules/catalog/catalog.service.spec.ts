@@ -8,6 +8,8 @@ describe("CatalogService", () => {
     supplier: { findFirst: jest.fn() },
     unitOfMeasure: { findFirst: jest.fn() },
     product: { findFirst: jest.fn(), create: jest.fn() },
+    catalogBarcode: { findFirst: jest.fn(), deleteMany: jest.fn(), createMany: jest.fn() },
+    $transaction: jest.fn(),
   };
   const audit = { record: jest.fn() };
   const user = { id: "u1", companyId: "c1", roleId: "r1", permissions: [] };
@@ -15,7 +17,9 @@ describe("CatalogService", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     service = new CatalogService(prisma as never, audit as never);
+    prisma.$transaction.mockImplementation((operation) => operation(prisma));
     prisma.product.findFirst.mockResolvedValue(null);
+    prisma.catalogBarcode.findFirst.mockResolvedValue(null);
   });
 
   it("requires a base unit for stock products", async () => {
@@ -32,7 +36,7 @@ describe("CatalogService", () => {
 
   it("creates services without stock or unit and calculates margin", async () => {
     prisma.product.create.mockImplementation(({ data }) =>
-      Promise.resolve({ id: "p1", ...data }),
+      Promise.resolve({ id: "p1", ...data, barcode: null, unitConversions: [] }),
     );
     const result = await service.createProduct(user, {
       name: " Consulta ",
@@ -69,7 +73,7 @@ describe("CatalogService", () => {
 
   it("stores the presentation factor relative to the base unit", async () => {
     prisma.product.create.mockImplementation(({ data }) =>
-      Promise.resolve({ id: "p2", ...data }),
+      Promise.resolve({ id: "p2", ...data, barcode: null, unitConversions: [] }),
     );
     await service.createProduct(user, {
       name: "Caixa",

@@ -21,7 +21,7 @@ parcial permanece em **Pendente**, com observação quando necessário.
 | [02](SPRINT-02.md) | Empresa, autenticação e permissões                      | Concluída    |
 | [03](SPRINT-03.md) | Configuração modular, clientes, fornecedores e catálogo | Concluída    |
 | [04](SPRINT-04.md) | Estoque auditável                                       | Concluída    |
-| [05](SPRINT-05.md) | PDV e venda transacional                                | Não iniciada |
+| [05](SPRINT-05.md) | PDV e venda transacional                                | Concluída    |
 | [06](SPRINT-06.md) | Financeiro e caixa                                      | Não iniciada |
 | [07](SPRINT-07.md) | Dashboard, relatórios e preparação do MVP               | Não iniciada |
 

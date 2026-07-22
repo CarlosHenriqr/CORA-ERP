@@ -140,6 +140,8 @@ Validam captação, acompanhamento e conversão comercial.
 
 Validam fluxo critico do ERP.
 
+**Estado em 22/07/2026:** aprovado com 16 suítes/54 testes da API e Playwright do fluxo crítico do PDV.
+
 - Rascunho persiste no banco sem reservar estoque ou congelar preco.
 - Finalizacao recalcula precos e valores no servidor.
 - Venda cria registro principal, itens e pagamentos em uma transacao.

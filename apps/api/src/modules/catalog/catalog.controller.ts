@@ -96,6 +96,12 @@ export class CatalogController {
     return this.catalogService.findProducts(user.companyId, query);
   }
 
+  @Get("barcodes/:code")
+  @RequirePermissions("sales:create")
+  barcode(@GetCurrentUser() user: CurrentUser, @Param("code") code: string) {
+    return this.catalogService.resolveBarcode(user.companyId, code);
+  }
+
   @Get("products/:id")
   @RequirePermissions("products:read")
   product(@GetCurrentUser() user: CurrentUser, @Param("id") id: string) {
