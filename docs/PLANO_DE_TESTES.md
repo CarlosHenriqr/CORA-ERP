@@ -179,6 +179,12 @@ Validam contas e fluxo de caixa.
 - Pagamento de conta reduz caixa.
 - Fechamento de caixa calcula saldo esperado.
 - Diferenca de caixa fica registrada.
+- Recorrencia mensal gera exatamente a quantidade de contas solicitada.
+- Dois comandos concorrentes nao abrem dois caixas para a mesma empresa.
+- Conciliacao repetida nao religa nem duplica movimentos.
+- Anexo aceita somente PDF, PNG ou JPEG de ate 5 MB.
+- Empresa A nao baixa anexo nem liquida conta da Empresa B.
+- UI cobre conta a pagar, liquidacao parcial, movimento, conciliacao e fechamento.
 
 ## Nivel 11 - Relatorios
 

@@ -22,7 +22,7 @@ parcial permanece em **Pendente**, com observação quando necessário.
 | [03](SPRINT-03.md) | Configuração modular, clientes, fornecedores e catálogo | Concluída    |
 | [04](SPRINT-04.md) | Estoque auditável                                       | Concluída    |
 | [05](SPRINT-05.md) | PDV e venda transacional                                | Concluída    |
-| [06](SPRINT-06.md) | Financeiro e caixa                                      | Não iniciada |
+| [06](SPRINT-06.md) | Financeiro e caixa                                      | Concluída    |
 | [07](SPRINT-07.md) | Dashboard, relatórios e preparação do MVP               | Não iniciada |
 
 As sprints representam incrementos, não estimativas fechadas de duração. O escopo

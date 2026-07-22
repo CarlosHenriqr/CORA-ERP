@@ -268,6 +268,24 @@ movimentos não são editados ou apagados. Cancelamento cria movimentos compensa
 Pagamento misto usa várias linhas; não existe método persistido `MIXED`. Comprovante
 é operacional e declara explicitamente não substituir documento fiscal.
 
+## DT-018 — Liquidações financeiras e caixa auditável
+
+**Status:** adotada na Sprint 06
+
+Pagamentos e recebimentos são registros imutáveis (`FinancialSettlement`) ligados a
+uma conta e, quando aplicável, a um movimento de caixa. Liquidações parciais atualizam
+o acumulado e preservam o histórico. Operações críticas usam transação PostgreSQL
+`Serializable`; um índice parcial garante no máximo um caixa aberto por empresa.
+
+Movimentos de venda e liquidações usam o caixa aberto. A conciliação associa apenas
+movimentos ainda órfãos dentro da janela da sessão e pode ser repetida sem duplicação.
+O fechamento persiste saldo esperado, saldo contado e diferença.
+
+Anexos usam chave aleatória, armazenamento fora da árvore pública, limite de 5 MB e
+lista de MIME permitidos. Metadados ficam no PostgreSQL e o download passa novamente
+por autenticação, isolamento da empresa, módulo e permissão. Produção deverá substituir
+o armazenamento local por adaptador privado S3/R2, mantendo o contrato de autorização.
+
 ## Questões em aberto
 
 - Provedor final de autenticacao, caso JWT proprio deixe de atender o produto.

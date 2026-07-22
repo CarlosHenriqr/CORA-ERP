@@ -233,16 +233,16 @@ Manter fora ate o nucleo estar funcionando:
 
 ## Proximas sprints sugeridas
 
-Sprint 1: autenticacao, empresa, usuarios e permissoes.
+Sprint 1: fundacao do monorepo e ambiente local.
 
-Sprint 2: clientes, fornecedores, produtos e categorias.
+Sprint 2: empresa, autenticacao, usuarios e permissoes.
 
-Sprint 3: estoque com movimentacoes.
+Sprint 3: configuracao modular, clientes, fornecedores e catalogo.
 
-Sprint 4: vendas com transacao completa.
+Sprint 4: estoque auditavel.
 
-Sprint 5: contas a receber, contas a pagar e caixa.
+Sprint 5: PDV e venda transacional.
 
-Sprint 6: dashboard e relatorios iniciais.
+Sprint 6: financeiro e caixa.
 
-Sprint 7: pacote adega com PDV rapido, fiado, conversao de unidades e validade.
+Sprint 7: dashboard, relatorios e preparacao do MVP.

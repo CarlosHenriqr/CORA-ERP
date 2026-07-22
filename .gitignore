@@ -1,4 +1,5 @@
 node_modules
+storage/
 .pnpm-store
 .turbo
 .next

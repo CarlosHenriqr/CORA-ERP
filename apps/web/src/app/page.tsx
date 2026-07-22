@@ -34,7 +34,8 @@ type PermissionCode =
   | "suppliers:read"
   | "products:read"
   | "stock:read"
-  | "sales:create";
+  | "sales:create"
+  | "finance:read";
 
 type ModuleCode =
   | "CORE"
@@ -126,6 +127,14 @@ const modules: {
     permission: "sales:create",
     moduleCode: "SALES",
     href: "/vendas",
+  },
+  {
+    name: "Financeiro",
+    status: "Sprint 6",
+    icon: CreditCard,
+    permission: "finance:read",
+    moduleCode: "FINANCE",
+    href: "/financeiro",
   },
 ];
 

@@ -94,8 +94,9 @@ export class SalesService {
         const company = await tx.company.update({ where: { id: user.companyId }, data: { saleCounter: { increment: 1 } }, select: { saleCounter: true } });
         await tx.sale.update({ where: { id: draftId }, data: { number: company.saleCounter, status: SaleStatus.COMPLETED, subtotal, discountTotal, surchargeTotal, total, changeAmount: payment.change, completedAt: new Date(), discountAuthorUserId: hasDiscount ? user.id : null } });
         await tx.payment.createMany({ data: dto.payments.map((entry) => ({ saleId: draftId, method: entry.method as PaymentMethod, amount: D(entry.amount), tenderedAmount: entry.tenderedAmount ? D(entry.tenderedAmount) : null, reference: entry.reference?.trim() || null, manuallyConfirmed: entry.method === "CASH" || entry.method === "STORE_CREDIT" ? true : Boolean(entry.manuallyConfirmed), paidAt: entry.method === "STORE_CREDIT" ? null : new Date() })) });
+        const openRegister = await tx.cashRegister.findFirst({ where: { companyId: user.companyId, status: "OPEN" }, select: { id: true } });
         for (const entry of dto.payments.filter((item) => item.method !== "STORE_CREDIT")) {
-          await tx.cashMovement.create({ data: { companyId: user.companyId, saleId: draftId, userId: user.id, category: "SALE", description: `Venda ${company.saleCounter}`, method: entry.method as PaymentMethod, amount: D(entry.amount) } });
+          await tx.cashMovement.create({ data: { companyId: user.companyId, cashRegisterId: openRegister?.id, saleId: draftId, userId: user.id, category: "SALE", description: `Venda ${company.saleCounter}`, method: entry.method as PaymentMethod, amount: D(entry.amount) } });
         }
         for (const entry of dto.payments.filter((item) => item.method === "STORE_CREDIT")) await this.createReceivables(tx, user.companyId, draftId, customer!.id, entry);
         if (payment.credit.greaterThan(0)) await tx.customer.update({ where: { id: customer!.id }, data: { openBalance: { increment: payment.credit } } });
@@ -138,10 +139,11 @@ export class SalesService {
         const product = await tx.product.findUniqueOrThrow({ where: { id: productId } });
         await tx.inventoryMovement.create({ data: { companyId: user.companyId, productId, userId: user.id, saleId: id, quantity, balanceBefore: product.stockQuantity.minus(quantity), balanceAfter: product.stockQuantity, type: InventoryMovementType.REVERSAL, reason: dto.reason.trim(), origin: "SALE_CANCELLATION", originId: id } });
       }
-      const pendingCredit = sale.accountsReceivable.filter((item) => item.status === FinancialStatus.PENDING).reduce((sum, item) => sum.plus(item.amount.minus(item.receivedAmount)), D(0));
-      await tx.accountReceivable.updateMany({ where: { saleId: id, status: FinancialStatus.PENDING }, data: { status: FinancialStatus.CANCELED, canceledAt: new Date() } });
+      const pendingStatuses = [FinancialStatus.PENDING, FinancialStatus.OVERDUE];
+      const pendingCredit = sale.accountsReceivable.filter((item) => item.status === FinancialStatus.PENDING || item.status === FinancialStatus.OVERDUE).reduce((sum, item) => sum.plus(item.amount.minus(item.receivedAmount)), D(0));
+      await tx.accountReceivable.updateMany({ where: { saleId: id, status: { in: pendingStatuses } }, data: { status: FinancialStatus.CANCELED, canceledAt: new Date() } });
       if (sale.customerId && pendingCredit.greaterThan(0)) await tx.customer.update({ where: { id: sale.customerId }, data: { openBalance: { decrement: pendingCredit } } });
-      for (const movement of sale.cashMovements.filter((item) => !item.reversalOfId)) await tx.cashMovement.create({ data: { companyId: user.companyId, saleId: id, userId: user.id, category: "SALE_REVERSAL", description: `Estorno venda ${sale.number}`, method: movement.method, amount: movement.amount.negated(), reversalOfId: movement.id } });
+      for (const movement of sale.cashMovements.filter((item) => !item.reversalOfId)) await tx.cashMovement.create({ data: { companyId: user.companyId, cashRegisterId: movement.cashRegisterId, saleId: id, userId: user.id, category: "SALE_REVERSAL", description: `Estorno venda ${sale.number}`, method: movement.method, amount: movement.amount.negated(), reversalOfId: movement.id } });
       await tx.payment.updateMany({ where: { saleId: id, method: { in: [PaymentMethod.PIX, PaymentMethod.DEBIT_CARD, PaymentMethod.CREDIT_CARD] } }, data: { externalReversalPending: true } });
       await tx.sale.update({ where: { id }, data: { status: SaleStatus.CANCELED, canceledAt: new Date(), cancelReason: dto.reason.trim() } });
       await this.audit(tx, user, "sales.cancel", id, { reason: dto.reason.trim() });

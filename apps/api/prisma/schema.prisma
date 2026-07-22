@@ -65,6 +65,17 @@ enum CashRegisterStatus {
   CLOSED
 }
 
+enum FinancialCategoryType {
+  PAYABLE
+  RECEIVABLE
+  BOTH
+}
+
+enum FinancialSettlementType {
+  PAYMENT
+  RECEIPT
+}
+
 enum InvitationStatus {
   PENDING
   ACCEPTED
@@ -96,41 +107,44 @@ enum LeadActivityType {
 }
 
 model Company {
-  id        String        @id @default(cuid())
-  legalName String
-  tradeName String?
-  document  String?
-  phone     String?
-  email     String?
-  logoUrl   String?
-  planCode  String        @default("free")
-  status    CompanyStatus @default(ACTIVE)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  saleCounter Int         @default(0)
+  id          String        @id @default(cuid())
+  legalName   String
+  tradeName   String?
+  document    String?
+  phone       String?
+  email       String?
+  logoUrl     String?
+  planCode    String        @default("free")
+  status      CompanyStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  saleCounter Int           @default(0)
 
-  memberships        EmployeeProfile[]
-  roles              Role[]
-  customers          Customer[]
-  suppliers          Supplier[]
-  categories         ProductCategory[]
-  products           Product[]
-  inventoryMovements InventoryMovement[]
-  inventoryCounts    InventoryCount[]
-  sales              Sale[]
-  accountsPayable    AccountPayable[]
-  accountsReceivable AccountReceivable[]
-  cashRegisters      CashRegister[]
-  cashMovements      CashMovement[]
-  invitations        Invitation[]
-  auditLogs          AuditLog[]
-  modules            CompanyModule[]
-  leads              Lead[]
-  leadActivities     LeadActivity[]
-  supplierContacts   SupplierContact[]
-  units              UnitOfMeasure[]
-  barcodes           CatalogBarcode[]
-  saleIdempotencies  SaleIdempotency[]
+  memberships          EmployeeProfile[]
+  roles                Role[]
+  customers            Customer[]
+  suppliers            Supplier[]
+  categories           ProductCategory[]
+  products             Product[]
+  inventoryMovements   InventoryMovement[]
+  inventoryCounts      InventoryCount[]
+  sales                Sale[]
+  accountsPayable      AccountPayable[]
+  accountsReceivable   AccountReceivable[]
+  cashRegisters        CashRegister[]
+  cashMovements        CashMovement[]
+  invitations          Invitation[]
+  auditLogs            AuditLog[]
+  modules              CompanyModule[]
+  leads                Lead[]
+  leadActivities       LeadActivity[]
+  supplierContacts     SupplierContact[]
+  units                UnitOfMeasure[]
+  barcodes             CatalogBarcode[]
+  saleIdempotencies    SaleIdempotency[]
+  financialCategories  FinancialCategory[]
+  financialSettlements FinancialSettlement[]
+  financialAttachments FinancialAttachment[]
 
   @@index([document])
 }
@@ -144,18 +158,22 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  memberships         EmployeeProfile[]
-  inventoryMovements  InventoryMovement[]
-  inventoryCounts     InventoryCount[]
-  sales               Sale[]
-  discountsAuthorized Sale[]               @relation("SaleDiscountAuthor")
-  cashMovements       CashMovement[]
-  sentInvitations     Invitation[]         @relation("InvitationSender")
-  auditLogs           AuditLog[]
-  refreshTokens       RefreshToken[]
-  passwordResetTokens PasswordResetToken[]
-  assignedLeads       Lead[]               @relation("LeadAssignee")
-  leadActivities      LeadActivity[]       @relation("LeadActivityAuthor")
+  memberships          EmployeeProfile[]
+  inventoryMovements   InventoryMovement[]
+  inventoryCounts      InventoryCount[]
+  sales                Sale[]
+  discountsAuthorized  Sale[]                @relation("SaleDiscountAuthor")
+  cashMovements        CashMovement[]
+  sentInvitations      Invitation[]          @relation("InvitationSender")
+  auditLogs            AuditLog[]
+  refreshTokens        RefreshToken[]
+  passwordResetTokens  PasswordResetToken[]
+  assignedLeads        Lead[]                @relation("LeadAssignee")
+  leadActivities       LeadActivity[]        @relation("LeadActivityAuthor")
+  openedCashRegisters  CashRegister[]        @relation("CashRegisterOpenedBy")
+  closedCashRegisters  CashRegister[]        @relation("CashRegisterClosedBy")
+  financialSettlements FinancialSettlement[]
+  financialAttachments FinancialAttachment[]
 }
 
 model EmployeeProfile {
@@ -313,16 +331,16 @@ model Product {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
-  company            Company                 @relation(fields: [companyId], references: [id])
-  category           ProductCategory?        @relation(fields: [categoryId], references: [id])
-  supplier           Supplier?               @relation(fields: [supplierId], references: [id])
-  unitOfMeasure      UnitOfMeasure?          @relation(fields: [unitId], references: [id])
-  inventoryMovements InventoryMovement[]
+  company             Company                 @relation(fields: [companyId], references: [id])
+  category            ProductCategory?        @relation(fields: [categoryId], references: [id])
+  supplier            Supplier?               @relation(fields: [supplierId], references: [id])
+  unitOfMeasure       UnitOfMeasure?          @relation(fields: [unitId], references: [id])
+  inventoryMovements  InventoryMovement[]
   inventoryCountItems InventoryCountItem[]
-  saleItems          SaleItem[]
-  unitConversions    ProductUnitConversion[]
-  batches            ProductBatch[]
-  catalogBarcodes    CatalogBarcode[]
+  saleItems           SaleItem[]
+  unitConversions     ProductUnitConversion[]
+  batches             ProductBatch[]
+  catalogBarcodes     CatalogBarcode[]
 
   @@unique([companyId, internalCode])
   @@unique([companyId, barcode])
@@ -342,7 +360,7 @@ model ProductUnitConversion {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  product Product @relation(fields: [productId], references: [id])
+  product         Product          @relation(fields: [productId], references: [id])
   catalogBarcodes CatalogBarcode[]
   saleItems       SaleItem[]
 
@@ -492,8 +510,8 @@ model InventoryCount {
   notes     String?
   createdAt DateTime @default(now())
 
-  company   Company               @relation(fields: [companyId], references: [id])
-  user      User                  @relation(fields: [userId], references: [id])
+  company   Company              @relation(fields: [companyId], references: [id])
+  user      User                 @relation(fields: [userId], references: [id])
   items     InventoryCountItem[]
   movements InventoryMovement[]
 
@@ -516,23 +534,23 @@ model InventoryCountItem {
 }
 
 model Sale {
-  id             String     @id @default(cuid())
-  companyId      String
-  customerId     String?
-  userId         String
-  number         Int?
-  status         SaleStatus @default(DRAFT)
-  subtotal       Decimal    @default(0) @db.Decimal(12, 2)
-  discountTotal  Decimal    @default(0) @db.Decimal(12, 2)
-  surchargeTotal Decimal    @default(0) @db.Decimal(12, 2)
-  total          Decimal    @default(0) @db.Decimal(12, 2)
-  changeAmount   Decimal    @default(0) @db.Decimal(12, 2)
-  completedAt    DateTime?
+  id                   String     @id @default(cuid())
+  companyId            String
+  customerId           String?
+  userId               String
+  number               Int?
+  status               SaleStatus @default(DRAFT)
+  subtotal             Decimal    @default(0) @db.Decimal(12, 2)
+  discountTotal        Decimal    @default(0) @db.Decimal(12, 2)
+  surchargeTotal       Decimal    @default(0) @db.Decimal(12, 2)
+  total                Decimal    @default(0) @db.Decimal(12, 2)
+  changeAmount         Decimal    @default(0) @db.Decimal(12, 2)
+  completedAt          DateTime?
   discountAuthorUserId String?
-  canceledAt     DateTime?
-  cancelReason   String?
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  canceledAt           DateTime?
+  cancelReason         String?
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 
   company            Company             @relation(fields: [companyId], references: [id])
   customer           Customer?           @relation(fields: [customerId], references: [id])
@@ -564,38 +582,38 @@ model SaleIdempotency {
 }
 
 model SaleItem {
-  id          String  @id @default(cuid())
-  saleId      String
-  productId   String
-  presentationId String?
-  description String
+  id               String  @id @default(cuid())
+  saleId           String
+  productId        String
+  presentationId   String?
+  description      String
   presentationName String?
   conversionFactor Decimal @default(1) @db.Decimal(14, 3)
-  quantity    Decimal @db.Decimal(14, 3)
-  baseQuantity Decimal @default(0) @db.Decimal(14, 3)
-  unitPrice   Decimal @db.Decimal(12, 2)
-  costPrice   Decimal @default(0) @db.Decimal(12, 2)
-  discount    Decimal @default(0) @db.Decimal(12, 2)
-  surcharge   Decimal @default(0) @db.Decimal(12, 2)
-  total       Decimal @db.Decimal(12, 2)
+  quantity         Decimal @db.Decimal(14, 3)
+  baseQuantity     Decimal @default(0) @db.Decimal(14, 3)
+  unitPrice        Decimal @db.Decimal(12, 2)
+  costPrice        Decimal @default(0) @db.Decimal(12, 2)
+  discount         Decimal @default(0) @db.Decimal(12, 2)
+  surcharge        Decimal @default(0) @db.Decimal(12, 2)
+  total            Decimal @db.Decimal(12, 2)
 
-  sale    Sale    @relation(fields: [saleId], references: [id])
-  product Product @relation(fields: [productId], references: [id])
+  sale         Sale                   @relation(fields: [saleId], references: [id])
+  product      Product                @relation(fields: [productId], references: [id])
   presentation ProductUnitConversion? @relation(fields: [presentationId], references: [id])
 }
 
 model Payment {
-  id        String        @id @default(cuid())
-  saleId    String
-  method    PaymentMethod
-  amount    Decimal       @db.Decimal(12, 2)
-  tenderedAmount Decimal? @db.Decimal(12, 2)
-  reference String?
-  manuallyConfirmed Boolean @default(false)
-  externalReversalPending Boolean @default(false)
-  dueDate   DateTime?
-  paidAt    DateTime?
-  createdAt DateTime      @default(now())
+  id                      String        @id @default(cuid())
+  saleId                  String
+  method                  PaymentMethod
+  amount                  Decimal       @db.Decimal(12, 2)
+  tenderedAmount          Decimal?      @db.Decimal(12, 2)
+  reference               String?
+  manuallyConfirmed       Boolean       @default(false)
+  externalReversalPending Boolean       @default(false)
+  dueDate                 DateTime?
+  paidAt                  DateTime?
+  createdAt               DateTime      @default(now())
 
   sale Sale @relation(fields: [saleId], references: [id])
 }
@@ -606,44 +624,75 @@ model AccountPayable {
   supplierId    String?
   description   String
   category      String?
+  categoryId    String?
   amount        Decimal         @db.Decimal(12, 2)
+  paidAmount    Decimal         @default(0) @db.Decimal(12, 2)
   dueDate       DateTime
   paidAt        DateTime?
   status        FinancialStatus @default(PENDING)
   recurrence    String?
   attachmentUrl String?
   notes         String?
+  canceledAt    DateTime?
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
-  company  Company   @relation(fields: [companyId], references: [id])
-  supplier Supplier? @relation(fields: [supplierId], references: [id])
+  company           Company               @relation(fields: [companyId], references: [id])
+  supplier          Supplier?             @relation(fields: [supplierId], references: [id])
+  financialCategory FinancialCategory?    @relation(fields: [categoryId], references: [id])
+  settlements       FinancialSettlement[]
+  attachments       FinancialAttachment[]
 
   @@index([companyId, dueDate])
+  @@index([companyId, status, dueDate])
 }
 
 model AccountReceivable {
-  id             String          @id @default(cuid())
-  companyId      String
-  customerId     String?
-  saleId         String?
-  origin         String
-  amount         Decimal         @db.Decimal(12, 2)
-  receivedAmount Decimal         @default(0) @db.Decimal(12, 2)
-  dueDate        DateTime
-  status         FinancialStatus @default(PENDING)
-  paymentMethod  PaymentMethod?
+  id                String          @id @default(cuid())
+  companyId         String
+  customerId        String?
+  saleId            String?
+  origin            String
+  description       String          @default("Recebimento")
+  categoryId        String?
+  amount            Decimal         @db.Decimal(12, 2)
+  receivedAmount    Decimal         @default(0) @db.Decimal(12, 2)
+  dueDate           DateTime
+  status            FinancialStatus @default(PENDING)
+  paymentMethod     PaymentMethod?
   installmentNumber Int?
-  canceledAt DateTime?
-  notes          String?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  canceledAt        DateTime?
+  paidAt            DateTime?
+  notes             String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
-  company  Company   @relation(fields: [companyId], references: [id])
-  customer Customer? @relation(fields: [customerId], references: [id])
-  sale     Sale?     @relation(fields: [saleId], references: [id])
+  company           Company               @relation(fields: [companyId], references: [id])
+  customer          Customer?             @relation(fields: [customerId], references: [id])
+  sale              Sale?                 @relation(fields: [saleId], references: [id])
+  financialCategory FinancialCategory?    @relation(fields: [categoryId], references: [id])
+  settlements       FinancialSettlement[]
+  attachments       FinancialAttachment[]
 
   @@index([companyId, dueDate])
+  @@index([companyId, status, dueDate])
+}
+
+model FinancialCategory {
+  id        String                @id @default(cuid())
+  companyId String
+  name      String
+  type      FinancialCategoryType @default(BOTH)
+  active    Boolean               @default(true)
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  company     Company             @relation(fields: [companyId], references: [id])
+  payables    AccountPayable[]
+  receivables AccountReceivable[]
+
+  @@unique([companyId, name])
+  @@index([companyId, active])
 }
 
 model CashRegister {
@@ -660,6 +709,8 @@ model CashRegister {
   closedAt        DateTime?
 
   company   Company        @relation(fields: [companyId], references: [id])
+  openedBy  User           @relation("CashRegisterOpenedBy", fields: [openedByUserId], references: [id])
+  closedBy  User?          @relation("CashRegisterClosedBy", fields: [closedByUserId], references: [id])
   movements CashMovement[]
 
   @@index([companyId, status])
@@ -678,15 +729,62 @@ model CashMovement {
   reversalOfId   String?
   createdAt      DateTime       @default(now())
 
-  company      Company       @relation(fields: [companyId], references: [id])
-  cashRegister CashRegister? @relation(fields: [cashRegisterId], references: [id])
-  sale         Sale?         @relation(fields: [saleId], references: [id])
-  user         User          @relation(fields: [userId], references: [id])
-  reversalOf   CashMovement?  @relation("CashMovementReversal", fields: [reversalOfId], references: [id])
-  reversals    CashMovement[] @relation("CashMovementReversal")
+  company      Company              @relation(fields: [companyId], references: [id])
+  cashRegister CashRegister?        @relation(fields: [cashRegisterId], references: [id])
+  sale         Sale?                @relation(fields: [saleId], references: [id])
+  user         User                 @relation(fields: [userId], references: [id])
+  reversalOf   CashMovement?        @relation("CashMovementReversal", fields: [reversalOfId], references: [id])
+  reversals    CashMovement[]       @relation("CashMovementReversal")
+  settlement   FinancialSettlement?
 
   @@index([companyId, createdAt])
   @@index([reversalOfId])
+}
+
+model FinancialSettlement {
+  id                  String                  @id @default(cuid())
+  companyId           String
+  userId              String
+  accountPayableId    String?
+  accountReceivableId String?
+  cashMovementId      String?                 @unique
+  type                FinancialSettlementType
+  method              PaymentMethod
+  amount              Decimal                 @db.Decimal(12, 2)
+  notes               String?
+  createdAt           DateTime                @default(now())
+
+  company           Company            @relation(fields: [companyId], references: [id])
+  user              User               @relation(fields: [userId], references: [id])
+  accountPayable    AccountPayable?    @relation(fields: [accountPayableId], references: [id])
+  accountReceivable AccountReceivable? @relation(fields: [accountReceivableId], references: [id])
+  cashMovement      CashMovement?      @relation(fields: [cashMovementId], references: [id])
+
+  @@index([companyId, createdAt])
+  @@index([accountPayableId])
+  @@index([accountReceivableId])
+}
+
+model FinancialAttachment {
+  id                  String   @id @default(cuid())
+  companyId           String
+  userId              String
+  accountPayableId    String?
+  accountReceivableId String?
+  storageKey          String   @unique
+  originalName        String
+  mimeType            String
+  size                Int
+  createdAt           DateTime @default(now())
+
+  company           Company            @relation(fields: [companyId], references: [id])
+  user              User               @relation(fields: [userId], references: [id])
+  accountPayable    AccountPayable?    @relation(fields: [accountPayableId], references: [id])
+  accountReceivable AccountReceivable? @relation(fields: [accountReceivableId], references: [id])
+
+  @@index([companyId, createdAt])
+  @@index([accountPayableId])
+  @@index([accountReceivableId])
 }
 
 model Invitation {
