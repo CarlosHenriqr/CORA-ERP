@@ -4,9 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
+    "start": "next start -p 3000",
     "build": "next build",
     "lint": "tsc --noEmit",
-    "test": "echo \"No web tests yet\""
+    "pretest": "pnpm --filter @cora/api build && next build",
+    "test": "node scripts/run-e2e.mjs",
+    "test:e2e": "pnpm run test",
+    "test:e2e:ui": "node scripts/run-e2e.mjs --ui"
   },
   "dependencies": {
     "@cora/shared": "workspace:*",
@@ -26,6 +30,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "@types/node": "^22.7.4",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",

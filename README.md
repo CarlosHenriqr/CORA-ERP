@@ -74,6 +74,10 @@ Usuario seed:
 
 - [Decisoes tecnicas](docs/DECISOES_TECNICAS.md)
 - [Mapa de modulos](docs/MODULOS.md)
+- [CRM e leads](docs/CRM-LEADS.md)
+- [Pacote para clinicas](docs/PACOTE-CLINICAS.md)
+- [Conformidade brasileira para clinicas](docs/CONFORMIDADE-CLINICAS-BR.md)
+- [Estrategia de expansao por segmentos](docs/ESTRATEGIA-VERTICAIS.md)
 - [Sprint 0](docs/sprint-0.md)
 - [Sprints e progresso](docs/sprints/README.md)
 

@@ -19,6 +19,8 @@ Nenhum item implementado.
 - [ ] Preparar ambientes de homologação e produção.
 - [ ] Executar testes de ponta a ponta dos fluxos críticos.
 - [ ] Registrar itens adiados e plano do pacote para adegas.
+- [ ] Validar o recorte administrativo do pacote para clínicas com profissionais piloto.
+- [ ] Validar presets e personalização de módulos com empresas piloto de segmentos diferentes.
 
 ## Critérios de aceite
 
@@ -27,4 +29,4 @@ Nenhum item implementado.
 - [ ] Fluxos críticos passam nos testes de ponta a ponta.
 - [ ] Deploy e restauração estão documentados e foram ensaiados.
 - [ ] O recorte do MVP está pronto para validação com usuários piloto.
-
+- [ ] Empresas piloto conseguem operar sem visualizar módulos que não utilizam.

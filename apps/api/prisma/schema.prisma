@@ -35,6 +35,7 @@ enum InventoryMovementType {
   MANUAL_OUT
   ADJUSTMENT
   LOSS
+  DAMAGE
   REVERSAL
 }
 
@@ -72,18 +73,41 @@ enum InvitationStatus {
   EXPIRED
 }
 
+enum LeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  WON
+  LOST
+}
+
+enum LeadActivityType {
+  CALL
+  MESSAGE
+  EMAIL
+  MEETING
+  DEMO
+  PROPOSAL
+  NOTE
+  TASK
+  STAGE_CHANGE
+  CONVERSION
+  LOSS
+}
+
 model Company {
-  id          String        @id @default(cuid())
-  legalName   String
-  tradeName   String?
-  document    String?
-  phone       String?
-  email       String?
-  logoUrl     String?
-  planCode    String        @default("free")
-  status      CompanyStatus @default(ACTIVE)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id        String        @id @default(cuid())
+  legalName String
+  tradeName String?
+  document  String?
+  phone     String?
+  email     String?
+  logoUrl   String?
+  planCode  String        @default("free")
+  status    CompanyStatus @default(ACTIVE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
 
   memberships        EmployeeProfile[]
   roles              Role[]
@@ -92,6 +116,7 @@ model Company {
   categories         ProductCategory[]
   products           Product[]
   inventoryMovements InventoryMovement[]
+  inventoryCounts    InventoryCount[]
   sales              Sale[]
   accountsPayable    AccountPayable[]
   accountsReceivable AccountReceivable[]
@@ -99,6 +124,11 @@ model Company {
   cashMovements      CashMovement[]
   invitations        Invitation[]
   auditLogs          AuditLog[]
+  modules            CompanyModule[]
+  leads              Lead[]
+  leadActivities     LeadActivity[]
+  supplierContacts   SupplierContact[]
+  units              UnitOfMeasure[]
 
   @@index([document])
 }
@@ -112,12 +142,17 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  memberships        EmployeeProfile[]
-  inventoryMovements InventoryMovement[]
-  sales              Sale[]
-  cashMovements      CashMovement[]
-  sentInvitations    Invitation[] @relation("InvitationSender")
-  auditLogs          AuditLog[]
+  memberships         EmployeeProfile[]
+  inventoryMovements  InventoryMovement[]
+  inventoryCounts     InventoryCount[]
+  sales               Sale[]
+  cashMovements       CashMovement[]
+  sentInvitations     Invitation[]         @relation("InvitationSender")
+  auditLogs           AuditLog[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  assignedLeads       Lead[]               @relation("LeadAssignee")
+  leadActivities      LeadActivity[]       @relation("LeadActivityAuthor")
 }
 
 model EmployeeProfile {
@@ -146,7 +181,7 @@ model Role {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  company     Company?         @relation(fields: [companyId], references: [id])
+  company     Company?          @relation(fields: [companyId], references: [id])
   permissions RolePermission[]
   members     EmployeeProfile[]
   invitations Invitation[]
@@ -196,6 +231,7 @@ model Customer {
   company            Company             @relation(fields: [companyId], references: [id])
   sales              Sale[]
   accountsReceivable AccountReceivable[]
+  convertedLeads     Lead[]              @relation("LeadConversion")
 
   @@index([companyId, name])
   @@index([companyId, document])
@@ -214,9 +250,10 @@ model Supplier {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  company         Company          @relation(fields: [companyId], references: [id])
+  company         Company           @relation(fields: [companyId], references: [id])
   products        Product[]
   accountsPayable AccountPayable[]
+  contacts        SupplierContact[]
 
   @@index([companyId, name])
 }
@@ -235,11 +272,29 @@ model ProductCategory {
   @@unique([companyId, name])
 }
 
+model UnitOfMeasure {
+  id        String   @id @default(cuid())
+  companyId String
+  code      String
+  name      String
+  decimals  Int      @default(3)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id])
+  products Product[]
+
+  @@unique([companyId, code])
+  @@index([companyId, name])
+}
+
 model Product {
   id              String      @id @default(cuid())
   companyId       String
   categoryId      String?
   supplierId      String?
+  unitId          String?
   type            ProductType @default(PRODUCT)
   name            String
   internalCode    String?
@@ -258,43 +313,123 @@ model Product {
   company            Company                 @relation(fields: [companyId], references: [id])
   category           ProductCategory?        @relation(fields: [categoryId], references: [id])
   supplier           Supplier?               @relation(fields: [supplierId], references: [id])
+  unitOfMeasure      UnitOfMeasure?          @relation(fields: [unitId], references: [id])
   inventoryMovements InventoryMovement[]
+  inventoryCountItems InventoryCountItem[]
   saleItems          SaleItem[]
   unitConversions    ProductUnitConversion[]
   batches            ProductBatch[]
 
   @@unique([companyId, internalCode])
+  @@unique([companyId, barcode])
   @@index([companyId, name])
   @@index([companyId, barcode])
 }
 
 model ProductUnitConversion {
-  id             String   @id @default(cuid())
-  companyId      String
-  productId      String
-  name           String
-  barcode        String?
-  factorToBase   Int
-  salePrice      Decimal  @db.Decimal(12, 2)
-  active         Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id           String   @id @default(cuid())
+  companyId    String
+  productId    String
+  name         String
+  barcode      String?
+  factorToBase Int
+  salePrice    Decimal  @db.Decimal(12, 2)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   product Product @relation(fields: [productId], references: [id])
 
   @@unique([companyId, productId, name])
+  @@unique([companyId, barcode])
   @@index([companyId, barcode])
 }
 
-model ProductBatch {
-  id          String    @id @default(cuid())
+model SupplierContact {
+  id         String   @id @default(cuid())
+  companyId  String
+  supplierId String
+  name       String
+  role       String?
+  phone      String?
+  email      String?
+  primary    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+
+  @@index([companyId, supplierId])
+}
+
+model Lead {
+  id                  String    @id @default(cuid())
+  companyId           String
+  assignedToUserId    String?
+  convertedCustomerId String?
+  name                String
+  companyName         String?
+  document            String?
+  phone               String?
+  email               String?
+  source              String?
+  campaign            String?
+  interest            String?
+  priority            String?
+  temperature         String?
+  estimatedValue      Decimal?  @db.Decimal(12, 2)
+  probability         Int?
+  stage               LeadStage @default(NEW)
+  nextContactAt       DateTime?
+  contactPreference   String?
+  consentNotes        String?
+  notes               String?
+  lostReason          String?
+  convertedAt         DateTime?
+  active              Boolean   @default(true)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  company           Company        @relation(fields: [companyId], references: [id])
+  assignedTo        User?          @relation("LeadAssignee", fields: [assignedToUserId], references: [id])
+  convertedCustomer Customer?      @relation("LeadConversion", fields: [convertedCustomerId], references: [id])
+  activities        LeadActivity[]
+
+  @@index([companyId, stage, active])
+  @@index([companyId, assignedToUserId, nextContactAt])
+  @@index([companyId, email])
+  @@index([companyId, phone])
+}
+
+model LeadActivity {
+  id          String           @id @default(cuid())
   companyId   String
-  productId   String
-  batchCode   String
-  expiresAt   DateTime?
-  quantity    Decimal   @default(0) @db.Decimal(14, 3)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  leadId      String
+  userId      String?
+  type        LeadActivityType
+  description String
+  scheduledAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime         @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  lead    Lead    @relation(fields: [leadId], references: [id])
+  user    User?   @relation("LeadActivityAuthor", fields: [userId], references: [id])
+
+  @@index([companyId, leadId, createdAt])
+  @@index([companyId, userId, scheduledAt])
+}
+
+model ProductBatch {
+  id        String    @id @default(cuid())
+  companyId String
+  productId String
+  batchCode String
+  expiresAt DateTime?
+  quantity  Decimal   @default(0) @db.Decimal(14, 3)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   product Product @relation(fields: [productId], references: [id])
 
@@ -302,39 +437,77 @@ model ProductBatch {
 }
 
 model InventoryMovement {
-  id        String                @id @default(cuid())
-  companyId String
-  productId String
-  userId    String
-  saleId    String?
-  quantity  Decimal               @db.Decimal(14, 3)
-  type      InventoryMovementType
-  reason    String?
-  createdAt DateTime              @default(now())
+  id               String                @id @default(cuid())
+  companyId        String
+  productId        String
+  userId           String
+  saleId           String?
+  inventoryCountId String?
+  quantity         Decimal               @db.Decimal(14, 3)
+  balanceBefore    Decimal               @default(0) @db.Decimal(14, 3)
+  balanceAfter     Decimal               @default(0) @db.Decimal(14, 3)
+  type             InventoryMovementType
+  reason           String?
+  origin           String                @default("LEGACY")
+  originId         String?
+  createdAt        DateTime              @default(now())
 
-  company Company @relation(fields: [companyId], references: [id])
-  product Product @relation(fields: [productId], references: [id])
-  user    User    @relation(fields: [userId], references: [id])
-  sale    Sale?   @relation(fields: [saleId], references: [id])
+  company        Company         @relation(fields: [companyId], references: [id])
+  product        Product         @relation(fields: [productId], references: [id])
+  user           User            @relation(fields: [userId], references: [id])
+  sale           Sale?           @relation(fields: [saleId], references: [id])
+  inventoryCount InventoryCount? @relation(fields: [inventoryCountId], references: [id])
 
   @@index([companyId, productId, createdAt])
+  @@index([companyId, type, createdAt])
+  @@index([inventoryCountId])
+}
+
+model InventoryCount {
+  id        String   @id @default(cuid())
+  companyId String
+  userId    String
+  notes     String?
+  createdAt DateTime @default(now())
+
+  company   Company               @relation(fields: [companyId], references: [id])
+  user      User                  @relation(fields: [userId], references: [id])
+  items     InventoryCountItem[]
+  movements InventoryMovement[]
+
+  @@index([companyId, createdAt])
+}
+
+model InventoryCountItem {
+  id               String  @id @default(cuid())
+  inventoryCountId String
+  productId        String
+  expectedQuantity Decimal @db.Decimal(14, 3)
+  countedQuantity  Decimal @db.Decimal(14, 3)
+  difference       Decimal @db.Decimal(14, 3)
+
+  inventoryCount InventoryCount @relation(fields: [inventoryCountId], references: [id])
+  product        Product        @relation(fields: [productId], references: [id])
+
+  @@unique([inventoryCountId, productId])
+  @@index([productId])
 }
 
 model Sale {
-  id             String        @id @default(cuid())
+  id             String     @id @default(cuid())
   companyId      String
   customerId     String?
   userId         String
   number         Int
-  status         SaleStatus    @default(DRAFT)
-  subtotal       Decimal       @default(0) @db.Decimal(12, 2)
-  discountTotal  Decimal       @default(0) @db.Decimal(12, 2)
-  surchargeTotal Decimal       @default(0) @db.Decimal(12, 2)
-  total          Decimal       @default(0) @db.Decimal(12, 2)
+  status         SaleStatus @default(DRAFT)
+  subtotal       Decimal    @default(0) @db.Decimal(12, 2)
+  discountTotal  Decimal    @default(0) @db.Decimal(12, 2)
+  surchargeTotal Decimal    @default(0) @db.Decimal(12, 2)
+  total          Decimal    @default(0) @db.Decimal(12, 2)
   canceledAt     DateTime?
   cancelReason   String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
   company            Company             @relation(fields: [companyId], references: [id])
   customer           Customer?           @relation(fields: [customerId], references: [id])
@@ -376,20 +549,20 @@ model Payment {
 }
 
 model AccountPayable {
-  id          String          @id @default(cuid())
-  companyId   String
-  supplierId  String?
-  description String
-  category    String?
-  amount      Decimal         @db.Decimal(12, 2)
-  dueDate     DateTime
-  paidAt      DateTime?
-  status      FinancialStatus @default(PENDING)
-  recurrence  String?
+  id            String          @id @default(cuid())
+  companyId     String
+  supplierId    String?
+  description   String
+  category      String?
+  amount        Decimal         @db.Decimal(12, 2)
+  dueDate       DateTime
+  paidAt        DateTime?
+  status        FinancialStatus @default(PENDING)
+  recurrence    String?
   attachmentUrl String?
-  notes       String?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  notes         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 
   company  Company   @relation(fields: [companyId], references: [id])
   supplier Supplier? @relation(fields: [supplierId], references: [id])
@@ -420,17 +593,17 @@ model AccountReceivable {
 }
 
 model CashRegister {
-  id             String             @id @default(cuid())
-  companyId      String
-  openedByUserId String
-  closedByUserId String?
-  openingBalance Decimal            @default(0) @db.Decimal(12, 2)
-  closingBalance Decimal?           @db.Decimal(12, 2)
-  expectedBalance Decimal?          @db.Decimal(12, 2)
-  difference     Decimal?           @db.Decimal(12, 2)
-  status         CashRegisterStatus @default(OPEN)
-  openedAt       DateTime           @default(now())
-  closedAt       DateTime?
+  id              String             @id @default(cuid())
+  companyId       String
+  openedByUserId  String
+  closedByUserId  String?
+  openingBalance  Decimal            @default(0) @db.Decimal(12, 2)
+  closingBalance  Decimal?           @db.Decimal(12, 2)
+  expectedBalance Decimal?           @db.Decimal(12, 2)
+  difference      Decimal?           @db.Decimal(12, 2)
+  status          CashRegisterStatus @default(OPEN)
+  openedAt        DateTime           @default(now())
+  closedAt        DateTime?
 
   company   Company        @relation(fields: [companyId], references: [id])
   movements CashMovement[]
@@ -439,7 +612,7 @@ model CashRegister {
 }
 
 model CashMovement {
-  id             String        @id @default(cuid())
+  id             String         @id @default(cuid())
   companyId      String
   cashRegisterId String?
   saleId         String?
@@ -447,8 +620,8 @@ model CashMovement {
   category       String
   description    String
   method         PaymentMethod?
-  amount         Decimal       @db.Decimal(12, 2)
-  createdAt      DateTime      @default(now())
+  amount         Decimal        @db.Decimal(12, 2)
+  createdAt      DateTime       @default(now())
 
   company      Company       @relation(fields: [companyId], references: [id])
   cashRegister CashRegister? @relation(fields: [cashRegisterId], references: [id])
@@ -459,18 +632,18 @@ model CashMovement {
 }
 
 model Invitation {
-  id             String           @id @default(cuid())
-  companyId      String
-  email          String
-  name           String
-  roleId         String
-  token          String           @unique
-  status         InvitationStatus @default(PENDING)
+  id              String           @id @default(cuid())
+  companyId       String
+  email           String
+  name            String
+  roleId          String
+  token           String           @unique
+  status          InvitationStatus @default(PENDING)
   invitedByUserId String
-  acceptedAt     DateTime?
-  expiresAt      DateTime
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  acceptedAt      DateTime?
+  expiresAt       DateTime
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   company       Company @relation(fields: [companyId], references: [id])
   role          Role    @relation(fields: [roleId], references: [id])
@@ -495,4 +668,47 @@ model AuditLog {
 
   @@index([companyId, createdAt])
   @@index([companyId, action])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model CompanyModule {
+  id        String   @id @default(cuid())
+  companyId String
+  code      String
+  enabled   Boolean  @default(true)
+  config    Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, code])
+  @@index([companyId, enabled])
 }

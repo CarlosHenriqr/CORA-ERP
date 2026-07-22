@@ -72,11 +72,11 @@ provedor ou implementação final será escolhido no bootstrap.
 A autorização usará RBAC com permissões granulares. Funções iniciais agrupam
 permissões, mas a API verifica ações como:
 
-- `sales.read`, `sales.create`, `sales.cancel`;
-- `inventory.read`, `inventory.adjust`;
-- `finance.read`, `finance.manage`;
-- `users.read`, `users.manage`;
-- `reports.read`.
+- `sales:read`, `sales:create`, `sales:discount`, `sales:cancel`;
+- `stock:read`, `stock:adjust`, `stock:receive`;
+- `finance:read`, `finance:create`, `finance:update`;
+- `users:read`, `users:update`, `users:invite`;
+- `reports:read`.
 
 As funções iniciais serão Administrador, Gerente, Vendedor e Estoquista. Não será
 usado `admin: true` como único mecanismo de autorização.
@@ -104,6 +104,10 @@ O saldo poderá ser mantido em uma projeção para leitura rápida, desde que se
 atualizado na mesma transação e possa ser conciliado com as movimentações.
 Cancelamentos geram movimentações de estorno; registros históricos não são apagados.
 
+No MVP, saldo negativo é sempre bloqueado. Operações agregam a necessidade por
+produto e atualizam saldos em ordem estável por meio de operação condicional. Se
+qualquer produto não possuir saldo-base suficiente, toda a transação falha.
+
 ## DT-008 — Venda transacional
 
 **Status:** aceita
@@ -119,8 +123,21 @@ transação PostgreSQL, a API deve:
 6. registrar auditoria e dados necessários ao comprovante.
 
 Processos externos, como envio de mensagens, serão disparados após o commit e devem
-ser idempotentes. A estratégia de concorrência de estoque será validada com testes,
-com preferência inicial por atualização condicional ou bloqueio de linha.
+ser idempotentes.
+
+O carrinho será persistido como `DRAFT`, sem reservar estoque ou congelar preço. A
+finalização recalculará os valores e exigirá `Idempotency-Key`, único por empresa,
+associado ao hash da requisição. Repetição com o mesmo conteúdo retornará a venda já
+criada; reutilização com conteúdo diferente retornará conflito. O número da venda
+será produzido por contador atômico por empresa.
+
+Pagamento misto será representado por múltiplos pagamentos com métodos reais, nunca
+por um método `MIXED`. Dinheiro poderá registrar valor entregue e troco; somente o
+valor aplicado compõe a receita. PIX e cartão terão confirmação manual no MVP.
+
+Venda de serviço não exige estoque. Venda de produto físico exige o módulo
+`INVENTORY` ativo. Fiado exige cliente, módulos `CUSTOMERS` e `FINANCE`, limite de
+crédito disponível e parcelas válidas.
 
 ## DT-009 — Produtos, serviços e apresentações
 
@@ -133,6 +150,10 @@ uma unidade-base e fatores inteiros de conversão. Exemplo: unidade = 1, pack co
 Preço, código de barras e disponibilidade podem variar por apresentação. O uso de
 fatores fracionários só será incluído quando existir um caso real que o exija.
 
+Produto e apresentação compartilharão um registro central de códigos de barras com
+unicidade por empresa. O item vendido preservará descrição, apresentação, fator,
+quantidade-base, preço, desconto e custo usados na operação.
+
 ## DT-010 — Exclusão, cancelamento e auditoria
 
 **Status:** aceita
@@ -142,6 +163,10 @@ fatores fracionários só será incluído quando existir um caso real que o exij
 - Alterações sensíveis serão registradas em auditoria.
 - Endpoints de criação crítica deverão aceitar uma chave de idempotência quando
   houver risco de repetição por falha de rede.
+- Cancelamento de venda concluída exigirá permissão e motivo, será idempotente e
+  criará estornos de estoque e financeiro na mesma transação.
+- Comprovantes operacionais serão identificados como não fiscais e não substituirão
+  NFC-e, NF-e ou NFS-e.
 
 ## DT-011 — Infraestrutura
 
@@ -168,12 +193,72 @@ para web e API. A adoção de ESLint com flat config será avaliada em uma itera
 futura, quando as regras de estilo e qualidade puderem ser definidas sem ampliar o
 escopo da fundação.
 
+## DT-013 — Sessao, recuperacao e e-mail local
+
+**Status:** aceita para desenvolvimento
+
+A API usa `accessToken` curto e `refreshToken` opaco persistido com hash. Logout
+revoga o refresh token informado e renovacao faz rotacao do token. Recuperacao de
+acesso usa token opaco de uso unico com expiracao curta.
+
+Convites e recuperacao passam por um `EmailService` local que registra o envio em
+log. A resposta da API nao retorna tokens sensiveis. Para producao, este servico deve
+ser substituido por SMTP ou provedor transacional mantendo o mesmo contrato interno.
+
+## DT-014 — Módulos ativos e presets por empresa
+
+**Status:** proposta para a Sprint 03
+
+Cada empresa terá uma configuração persistida dos módulos ativos. O catálogo de
+módulos será definido pela aplicação e cada módulo declarará suas dependências. O
+núcleo de empresa, identidade, usuários, permissões e auditoria não poderá ser
+desativado.
+
+Presets por segmento serão conjuntos versionados de módulos e configurações iniciais,
+aplicados no onboarding. Eles não serão um tipo permanente da empresa: depois da
+criação, o administrador poderá personalizar os módulos disponíveis.
+
+A autorização efetiva exigirá as duas condições: módulo ativo para a empresa e
+permissão da ação para o usuário. A UI usará a mesma configuração para navegação e
+ações, mas a API continuará sendo a autoridade. Desativação será reversível e não
+apagará dados do domínio.
+
+## DT-015 — Separação entre operação e registro clínico
+
+**Status:** proposta para o pacote de clínicas
+
+Agenda, recepção e cobrança pertencem à operação administrativa. Prontuário,
+evolução, documentos assistenciais e anexos clínicos pertencem a um contexto sensível
+separado e não serão armazenados como observações comuns do paciente.
+
+O acesso clínico exigirá empresa ativa, módulo habilitado, permissão, papel
+profissional e vínculo aplicável com o atendimento. Perfis administrativos não terão
+acesso implícito. Leituras, exportações e alterações relevantes serão auditadas, e
+retificações preservarão versões anteriores.
+
+O pacote não prometerá conformidade automática. Regras de conteúdo, retenção,
+compartilhamento e emissão de documentos serão validadas por profissão e com os
+responsáveis técnicos antes da entrada em produção.
+
+## DT-016 — Conformidade como gate de liberação
+
+**Status:** proposta para segmentos regulados
+
+Funcionalidades de segmentos regulados não serão liberadas com uma declaração
+genérica de conformidade. Cada pacote terá matriz de dados e normas, fontes oficiais
+datadas, responsável pela revisão, evidências de testes e aceite de profissionais ou
+responsáveis técnicos dos pilotos.
+
+O gate pode bloquear a produção mesmo quando o código estiver concluído. Mudanças
+regulatórias relevantes geram avaliação de impacto, e a ativação de uma nova profissão
+exige revisão específica.
+
 ## Questões em aberto
 
-- Provedor e estratégia de autenticação.
+- Provedor final de autenticacao, caso JWT proprio deixe de atender o produto.
 - Ferramenta definitiva do monorepo.
 - Política de numeração de vendas e comprovantes por empresa.
 - Requisitos fiscais; emissão fiscal não faz parte do MVP até definição explícita.
 - Política de retenção e anonimização de dados conforme LGPD.
-- Canal de convite e recuperação de senha.
+- Provedor transacional de e-mail para convite e recuperacao de senha em producao.
 - Provedores finais de hospedagem, arquivos e e-mail.

@@ -1,4 +1,17 @@
-import { IsEmail, IsString, MinLength } from "class-validator";
+import {
+  moduleCodes,
+  ModuleCode,
+  ModulePresetCode,
+  modulePresets,
+} from "@cora/shared";
+import {
+  IsArray,
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  MinLength,
+} from "class-validator";
 
 export class RegisterCompanyDto {
   @IsString()
@@ -16,4 +29,13 @@ export class RegisterCompanyDto {
   @IsString()
   @MinLength(8)
   password!: string;
+
+  @IsOptional()
+  @IsIn(Object.keys(modulePresets))
+  modulePreset?: ModulePresetCode;
+
+  @IsOptional()
+  @IsArray()
+  @IsIn(moduleCodes, { each: true })
+  enabledModules?: ModuleCode[];
 }

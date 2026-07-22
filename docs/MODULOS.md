@@ -3,6 +3,29 @@
 Os módulos representam limites de negócio. A divisão evita concentrar regras em um
 único serviço e orienta tanto a API quanto o backlog.
 
+## Configuração modular por empresa
+
+Cada empresa poderá ativar somente os módulos que fazem sentido para sua operação.
+O cadastro inicial oferecerá presets por segmento, como comércio, adega e serviços,
+mas o preset será apenas um ponto de partida: o administrador poderá personalizar a
+seleção depois.
+
+Regras obrigatórias:
+
+- empresa, identidade, usuários, permissões e auditoria formam o núcleo obrigatório;
+- módulos opcionais possuem dependências explícitas; vendas, por exemplo, não pode
+  ser ativado sem catálogo;
+- um módulo desativado não aparece na navegação e seus endpoints são bloqueados pela
+  API, mesmo que o usuário possua uma permissão antiga relacionada a ele;
+- ativar um módulo não concede permissões automaticamente aos usuários;
+- desativar um módulo preserva seus dados e exige confirmação quando houver
+  operações ou integrações dependentes;
+- presets não fixam a empresa a um segmento e não substituem configurações,
+  permissões ou regras de negócio específicas.
+
+O primeiro corte terá um catálogo fechado de módulos suportados. Um marketplace de
+extensões ou módulos instaláveis de terceiros fica fora do MVP.
+
 ## Dependências principais
 
 ```text
@@ -10,7 +33,9 @@ Empresa e identidade
   └── Usuários e permissões
        ├── Cadastros ── Clientes, fornecedores, categorias e produtos
        ├── Estoque
-       ├── Vendas ───── Estoque + clientes + pagamentos
+       ├── Vendas ───── Catálogo + pagamentos
+       │                 ├── Produto físico exige estoque
+       │                 └── Fiado exige clientes + financeiro
        └── Financeiro ─ Vendas + contas + caixa
                             └── Dashboard e relatórios
 ```
@@ -41,6 +66,18 @@ preferências e visão consolidada do histórico.
 O saldo em aberto deve ser calculado a partir de contas a receber, não mantido como
 um número independente sem conciliação.
 
+## 3.1. CRM e leads
+
+Módulo opcional para registrar oportunidades antes do cadastro definitivo como
+cliente. Inclui origem, etapa do funil, responsável, interesse, valor estimado,
+próximo contato, atividades, motivo de perda e conversão.
+
+Depende de Clientes. A conversão cria ou vincula um cliente e preserva todo histórico
+do lead. Em clínicas, leads guardam somente informações comerciais; dados clínicos
+continuam proibidos até existir relação assistencial e acesso autorizado.
+
+O escopo detalhado está em [CRM e leads](CRM-LEADS.md).
+
 ## 4. Fornecedores
 
 Responsável por cadastro, contato, documentos e vínculo com produtos e contas a
@@ -70,9 +107,18 @@ Responsável pelo carrinho/PDV, cliente, itens, desconto, acréscimo, status,
 pagamentos, cancelamento e comprovante.
 
 **MVP:** dinheiro, PIX, débito, crédito, fiado e pagamento misto; venda à vista ou a
-prazo; baixa transacional de estoque.
+prazo; baixa transacional de estoque. Pagamento misto usa múltiplos registros com
+métodos reais. PIX e cartão são confirmados manualmente, sem gateway.
 
-Entrega, comandas e integrações fiscais não fazem parte do primeiro corte.
+Serviços podem ser vendidos sem o módulo de estoque. Produtos físicos exigem
+`INVENTORY` ativo e saldo-base suficiente. Fiado exige cliente, `CUSTOMERS`,
+`FINANCE`, limite disponível e parcelas válidas.
+
+A Sprint 05 cria recebíveis e movimentos automáticos originados pela venda. O módulo
+financeiro completa sua gestão, recebimentos, sessões de caixa e conciliação.
+
+Entrega, comandas, lote automático e integrações fiscais não fazem parte do primeiro
+corte. O comprovante do PDV é operacional e explicitamente não fiscal.
 
 ## 8. Contas a pagar
 
@@ -121,3 +167,15 @@ gelado.
 O pacote não deve criar uma segunda implementação de vendas ou estoque: ele adiciona
 configurações e capacidades aos módulos centrais.
 
+## 14. Pacote para clínicas
+
+Extensão vertical para consultórios e clínicas pequenas ou médias. Inclui pacientes,
+responsáveis, profissionais, especialidades, agenda, salas, recursos, confirmação,
+atendimentos, cobrança, repasses e indicadores operacionais.
+
+O registro clínico é um submódulo sensível e opcional, com autorização e auditoria
+próprias. A recepção pode operar agenda e financeiro sem acessar prontuários. Presets
+iniciais atendem consultório individual, clínica de psicologia e clínica
+multiprofissional, sempre com personalização posterior.
+
+O escopo detalhado está em [Pacote para clínicas](PACOTE-CLINICAS.md).

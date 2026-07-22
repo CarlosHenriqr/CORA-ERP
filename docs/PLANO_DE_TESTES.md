@@ -68,7 +68,8 @@ Validam multiempresa.
 Validam ciclo de funcionario.
 
 - Admin cria convite com e-mail, nome e perfil.
-- Convite retorna token e data de expiracao.
+- Convite envia o link por e-mail e nao retorna token na resposta da API.
+- Convite retorna id, e-mail, status de envio e data de expiracao.
 - Aceite de convite cria usuario quando e-mail ainda nao existe.
 - Aceite de convite vincula usuario existente quando e-mail ja existe.
 - Convite aceito muda status para `ACCEPTED`.
@@ -101,27 +102,72 @@ Validam os proximos modulos quando forem implementados.
 - Ajuste de estoque registra usuario, motivo, data e quantidade.
 - Produto com estoque abaixo do minimo aparece em alerta.
 
+## Nivel 8.1 - Configuração modular
+
+Validam módulos ativos e presets por empresa.
+
+- Empresa nova pode aplicar um preset ou escolher módulos manualmente.
+- Preset de adega e preset de serviços produzem conjuntos diferentes de módulos.
+- Administrador pode personalizar os módulos depois de aplicar o preset.
+- Módulo com dependência ausente não pode ser ativado.
+- Módulo obrigatório não pode ser desativado.
+- Módulo desativado some da navegação.
+- Endpoint de módulo desativado é rejeitado mesmo com permissão de usuário.
+- Usuário sem permissão continua bloqueado quando o módulo está ativo.
+- Desativar e reativar um módulo preserva os dados existentes.
+- Alterações de módulos são isoladas por empresa e registradas em auditoria.
+
+## Nivel 8.2 - CRM e leads
+
+Validam captação, acompanhamento e conversão comercial.
+
+- Lead nasce na empresa ativa e não aceita `companyId` enviado pelo cliente.
+- Origem, etapa, responsável, interesse e próximo contato podem ser filtrados.
+- Mudança de etapa e interação criam histórico com autor e data.
+- Lead perdido exige motivo.
+- Tarefa vencida aparece para o responsável.
+- Usuário sem `leads:read` não consulta o funil.
+- Usuário sem `leads:convert` não converte oportunidade.
+- Empresa com CRM desativado não acessa endpoints de leads.
+- Conversão encontra possível cliente duplicado antes de criar outro.
+- Conversão cria ou vincula cliente e mantém histórico do lead.
+- Lead convertido não pode ser convertido novamente.
+- Empresa A não acessa lead, atividade ou conversão da Empresa B.
+- Exportação exige permissão específica e gera auditoria.
+- Lead de clínica não aceita conteúdo assistencial ou prontuário.
+
 ## Nivel 9 - Venda transacional
 
 Validam fluxo critico do ERP.
 
-- Venda valida estoque antes de concluir.
-- Venda cria registro principal.
-- Venda cria itens.
-- Venda baixa estoque.
-- Venda cria movimentacoes de estoque.
-- Venda cria pagamentos.
-- Venda a vista cria movimento de caixa.
-- Venda fiado cria conta a receber.
-- Pagamento misto cria registros separados por forma.
+- Rascunho persiste no banco sem reservar estoque ou congelar preco.
+- Finalizacao recalcula precos e valores no servidor.
+- Venda cria registro principal, itens e pagamentos em uma transacao.
+- Apresentacao registra fator e baixa a quantidade-base correta.
+- Item preserva descricao, preco, desconto e custo historicos.
+- Servico pode ser vendido sem estoque.
+- Produto fisico exige modulo `INVENTORY` ativo e saldo suficiente.
+- Duas vendas concorrentes pelo ultimo saldo resultam em uma unica conclusao.
+- Venda a vista cria movimento financeiro automatico aplicavel.
+- Venda fiado exige cliente, limite e modulos necessarios e cria parcelas a receber.
+- Pagamento misto cria registros separados por forma; `MIXED` nao e persistido.
+- Dinheiro excedente gera troco sem aumentar a receita.
+- Desconto sem `sales:discount` e rejeitado.
+- Mesma chave idempotente e mesmo corpo retornam a venda existente.
+- Mesma chave idempotente com corpo diferente retorna `409`.
+- Numeros de venda concorrentes permanecem unicos e sequenciais por empresa.
 - Falha em qualquer etapa desfaz toda a transacao.
+- Empresa A nao acessa rascunho, venda ou comprovante da Empresa B.
 - Cancelamento nao apaga venda.
 - Cancelamento cria estornos de estoque e financeiro.
+- Cancelamento repetido nao duplica estornos.
+- Comprovante informa claramente que nao possui validade fiscal.
 
 ## Nivel 10 - Financeiro e caixa
 
 Validam contas e fluxo de caixa.
 
+- Financeiro reutiliza, sem duplicar, contas a receber originadas pela venda.
 - Conta a pagar nasce como `PENDING`.
 - Conta paga registra `paidAt`.
 - Conta vencida aparece como `OVERDUE`.
@@ -160,6 +206,24 @@ Validam pacote especifico futuro.
 - Perda ou quebra gera movimentacao propria.
 - Validade vencida gera alerta.
 - Entrega calcula taxa por regiao.
+
+## Nivel 13 - Clínicas
+
+Validam o pacote vertical para clínicas quando ele for implementado.
+
+- Agendamento impede conflito de profissional, sala e equipamento.
+- Disponibilidade recorrente respeita bloqueios, férias e duração do serviço.
+- Recepção confirma, faz check-in, cancela e reagenda sem acessar prontuário.
+- Lista de espera pode ocupar um horário liberado sem criar duplicidade.
+- Atendimento fica vinculado ao paciente, profissional, empresa e agendamento.
+- Profissional sem vínculo não acessa registro clínico de outro atendimento.
+- Registro clínico assinado não é sobrescrito; correção cria versão ou retificação.
+- Leitura, alteração e exportação de conteúdo clínico geram auditoria.
+- Notificações e logs não expõem diagnóstico, evolução ou conteúdo sensível.
+- Cobrança, estorno, pacote de sessões e repasse conciliam com o atendimento.
+- Clínicas diferentes não acessam pacientes, agendas, arquivos ou prontuários entre si.
+- Desativar e reativar o módulo preserva os registros existentes.
+- Backup e restauração recuperam dados clínicos mantendo isolamento e auditoria.
 
 ## Prioridade de automacao
 

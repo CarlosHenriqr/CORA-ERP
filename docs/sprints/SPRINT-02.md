@@ -1,6 +1,6 @@
 # Sprint 02 - Empresa, autenticacao e permissoes
 
-**Estado:** em andamento  
+**Estado:** concluida
 **Objetivo:** permitir acesso seguro e isolado ao ambiente de cada empresa.
 
 ## Concluido
@@ -15,24 +15,29 @@
 - [x] Implementar perfil da empresa com leitura e atualizacao.
 - [x] Registrar auditoria basica de acoes sensiveis.
 - [x] Representar plano e situacao da assinatura sem cobranca automatica.
+- [x] Implementar logout e renovacao de token.
+- [x] Implementar recuperacao de acesso.
+- [x] Enviar convite por e-mail local sem retornar o token na API.
+- [x] Adaptar navegacao e acoes da UI as permissoes do usuario.
+- [x] Integrar a UI ao login real da API para obter permissoes da sessao autenticada.
+- [x] Testar tentativas de acesso entre empresas com banco real.
+- [x] Rodar migracao real depois que Docker/PostgreSQL estiver disponivel.
 
-## Pendente
+## Evolucao de producao
 
-- [ ] Implementar logout e renovacao de token.
-- [ ] Implementar recuperacao de acesso.
-- [ ] Enviar convite por e-mail; hoje a API retorna o token.
-- [ ] Adaptar navegacao e acoes da UI as permissoes do usuario.
-- [ ] Testar tentativas de acesso entre empresas com banco real.
-- [ ] Rodar migracao real depois que Docker/PostgreSQL estiver disponivel.
+- [ ] Trocar o provedor de e-mail local por SMTP ou servico transacional em producao.
 
 ## Criterios de aceite
 
 - [x] A API rejeita acoes sem a permissao especifica.
 - [x] Convite pode ser criado e aceito no nivel de API.
-- [ ] Usuarios so acessam empresas as quais pertencem, validado com teste de integracao.
-- [ ] Testes comprovam isolamento dos dados entre duas empresas.
+- [x] Usuarios so acessam empresas as quais pertencem, validado com teste de integracao.
+- [x] Testes comprovam isolamento dos dados entre duas empresas.
 
 ## Observacoes
 
-Esta sprint ja tem vertical inicial de auth/empresa/permissoes. Falta teste de
-integracao multiempresa porque o ambiente atual nao tem Docker disponivel.
+Validado localmente em 2026-07-20 com PostgreSQL via Docker, migracao
+`20260720182941_auth_session_recovery`, build da API, build da web e teste de
+integracao multiempresa usando banco real. A web autentica em `/api/auth/login`,
+salva tokens em cookies `httpOnly` e renderiza navegacao a partir das permissoes
+retornadas pela API.

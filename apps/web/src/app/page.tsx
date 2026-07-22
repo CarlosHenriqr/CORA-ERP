@@ -5,12 +5,17 @@ import {
   Building2,
   ClipboardList,
   CreditCard,
+  LogOut,
   PackageSearch,
+  Settings,
   ShieldCheck,
   ShoppingCart,
-  Users
+  UserRoundSearch,
+  Users,
+  Truck,
 } from "lucide-react";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
 type Todo = {
@@ -18,20 +23,110 @@ type Todo = {
   name: string;
 };
 
+type PermissionCode =
+  | "company:read"
+  | "company:update"
+  | "modules:read"
+  | "modules:update"
+  | "leads:read"
+  | "users:invite"
+  | "customers:read"
+  | "suppliers:read"
+  | "products:read"
+  | "stock:read"
+  | "sales:create";
+
+type ModuleCode =
+  | "CORE"
+  | "CUSTOMERS"
+  | "CRM"
+  | "SUPPLIERS"
+  | "CATALOG"
+  | "INVENTORY"
+  | "SALES"
+  | "FINANCE"
+  | "REPORTS"
+  | "ADEGA";
+
 const metrics = [
   { label: "Vendas do dia", value: "R$ 0,00", icon: ShoppingCart },
   { label: "Faturamento do mes", value: "R$ 0,00", icon: BadgeDollarSign },
   { label: "Contas a receber", value: "R$ 0,00", icon: CreditCard },
-  { label: "Estoque baixo", value: "0 itens", icon: AlertTriangle }
+  { label: "Estoque baixo", value: "0 itens", icon: AlertTriangle },
 ];
 
-const modules = [
-  { name: "Empresa", status: "Sprint 1", icon: Building2 },
-  { name: "Usuarios e permissoes", status: "Sprint 1", icon: ShieldCheck },
-  { name: "Clientes", status: "Sprint 2", icon: Users },
-  { name: "Produtos", status: "Sprint 2", icon: PackageSearch },
-  { name: "Estoque", status: "Sprint 3", icon: Boxes },
-  { name: "Vendas", status: "Sprint 4", icon: ClipboardList }
+const modules: {
+  name: string;
+  status: string;
+  icon: typeof Building2;
+  permission: PermissionCode;
+  moduleCode: ModuleCode;
+  href: string;
+}[] = [
+  {
+    name: "Empresa",
+    status: "Sprint 1",
+    icon: Building2,
+    permission: "company:read",
+    moduleCode: "CORE",
+    href: "#",
+  },
+  {
+    name: "Usuarios e permissoes",
+    status: "Sprint 1",
+    icon: ShieldCheck,
+    permission: "users:invite",
+    moduleCode: "CORE",
+    href: "#",
+  },
+  {
+    name: "Clientes",
+    status: "Sprint 3",
+    icon: Users,
+    permission: "customers:read",
+    moduleCode: "CUSTOMERS",
+    href: "/clientes",
+  },
+  {
+    name: "Leads",
+    status: "Sprint 3",
+    icon: UserRoundSearch,
+    permission: "leads:read",
+    moduleCode: "CRM",
+    href: "/leads",
+  },
+  {
+    name: "Fornecedores",
+    status: "Sprint 3",
+    icon: Truck,
+    permission: "suppliers:read",
+    moduleCode: "SUPPLIERS",
+    href: "/fornecedores",
+  },
+  {
+    name: "Produtos",
+    status: "Sprint 3",
+    icon: PackageSearch,
+    permission: "products:read",
+    moduleCode: "CATALOG",
+    href: "/produtos",
+  },
+  {
+    name: "Estoque",
+    status: "Sprint 4",
+    icon: Boxes,
+    permission: "stock:read",
+    moduleCode: "INVENTORY",
+    href: "/estoque",
+  },
+  {
+    name: "Vendas",
+    status: "Sprint 5",
+    icon: ClipboardList,
+    permission: "sales:create",
+    moduleCode: "SALES",
+    href: "#",
+  },
 ];
 
 export default async function Home() {
@@ -39,6 +134,24 @@ export default async function Home() {
   const supabase = createClient(cookieStore);
   const { data } = await supabase.from("todos").select("id, name");
   const todos = data as Todo[] | null;
+  const permissionsCookie = cookieStore.get("cora_permissions")?.value;
+  const modulesCookie = cookieStore.get("cora_modules")?.value;
+
+  if (!permissionsCookie || !modulesCookie) {
+    redirect("/login");
+  }
+
+  const permissions = parsePermissions(permissionsCookie);
+  const activeModules = parseModules(modulesCookie);
+  const userName = cookieStore.get("cora_user_name")?.value ?? "Usuario";
+  const companyName = cookieStore.get("cora_company_name")?.value ?? "Empresa";
+  const visibleModules = modules.filter(
+    (item) =>
+      permissions.includes(item.permission) &&
+      activeModules.includes(item.moduleCode),
+  );
+  const canCreateSale =
+    permissions.includes("sales:create") && activeModules.includes("SALES");
 
   return (
     <main className="min-h-screen">
@@ -49,20 +162,29 @@ export default async function Home() {
           </div>
           <div>
             <p className="text-sm font-semibold">Cora Gestao</p>
-            <p className="text-xs text-muted">MVP operacional</p>
+            <p className="text-xs text-muted">{companyName}</p>
           </div>
         </div>
         <nav className="space-y-1 text-sm">
-          {modules.map((item) => (
+          {visibleModules.map((item) => (
             <a
               className="flex items-center gap-3 rounded px-3 py-2 text-foreground hover:bg-slate-100"
-              href="#"
+              href={item.href}
               key={item.name}
             >
               <item.icon className="h-4 w-4" />
               {item.name}
             </a>
           ))}
+          {permissions.includes("modules:read") ? (
+            <a
+              className="flex items-center gap-3 rounded px-3 py-2 text-foreground hover:bg-slate-100"
+              href="/configuracoes/modulos"
+            >
+              <Settings className="h-4 w-4" />
+              Configurar modulos
+            </a>
+          ) : null}
         </nav>
       </aside>
 
@@ -71,18 +193,37 @@ export default async function Home() {
           <div className="mx-auto flex max-w-6xl items-center justify-between">
             <div>
               <h1 className="text-xl font-semibold">Painel inicial</h1>
-              <p className="text-sm text-muted">Base do ERP pronta para evoluir por sprint.</p>
+              <p className="text-sm text-muted">
+                Sessao ativa para {userName}. Permissoes vindas da API.
+              </p>
             </div>
-            <button className="rounded bg-primary px-4 py-2 text-sm font-medium text-white">
-              Nova venda
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                className="rounded bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={!canCreateSale}
+              >
+                Nova venda
+              </button>
+              <form action="/logout" method="post">
+                <button
+                  aria-label="Sair"
+                  className="flex h-9 w-9 items-center justify-center rounded border border-border text-muted hover:bg-slate-100"
+                  type="submit"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </form>
+            </div>
           </div>
         </header>
 
         <div className="mx-auto max-w-6xl px-5 py-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {metrics.map((metric) => (
-              <div className="rounded border border-border bg-white p-4" key={metric.label}>
+              <div
+                className="rounded border border-border bg-white p-4"
+                key={metric.label}
+              >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="text-sm text-muted">{metric.label}</span>
                   <metric.icon className="h-4 w-4 text-primary" />
@@ -99,13 +240,36 @@ export default async function Home() {
               </div>
               <div className="divide-y divide-border">
                 {modules.map((item) => (
-                  <div className="flex items-center justify-between px-4 py-3" key={item.name}>
+                  <div
+                    className="flex items-center justify-between px-4 py-3"
+                    key={item.name}
+                  >
                     <div className="flex items-center gap-3">
-                      <item.icon className="h-4 w-4 text-primary" />
-                      <span className="text-sm font-medium">{item.name}</span>
+                      <item.icon
+                        className={`h-4 w-4 ${
+                          permissions.includes(item.permission) &&
+                          activeModules.includes(item.moduleCode)
+                            ? "text-primary"
+                            : "text-muted"
+                        }`}
+                      />
+                      <span
+                        className={`text-sm font-medium ${
+                          permissions.includes(item.permission) &&
+                          activeModules.includes(item.moduleCode)
+                            ? "text-foreground"
+                            : "text-muted"
+                        }`}
+                      >
+                        {item.name}
+                      </span>
                     </div>
                     <span className="rounded border border-border px-2 py-1 text-xs text-muted">
-                      {item.status}
+                      {!activeModules.includes(item.moduleCode)
+                        ? "Desativado"
+                        : permissions.includes(item.permission)
+                          ? item.status
+                          : "Sem acesso"}
                     </span>
                   </div>
                 ))}
@@ -115,13 +279,12 @@ export default async function Home() {
             <section className="rounded border border-border bg-white p-4">
               <h2 className="font-semibold">Sprint atual</h2>
               <p className="mt-2 text-sm text-muted">
-                Sprint 0 fecha base tecnica: monorepo, API, banco, RBAC, tenant e
-                documentacao para iniciar autenticacao real na Sprint 1.
+                Sprint 4: estoque auditavel, movimentacoes e conciliacao.
               </p>
               <div className="mt-4 h-2 rounded bg-slate-100">
                 <div className="h-2 w-full rounded bg-primary" />
               </div>
-              <p className="mt-2 text-xs text-muted">Sprint 0 em fechamento</p>
+              <p className="mt-2 text-xs text-muted">Sprint 4 em andamento</p>
             </section>
           </div>
 
@@ -143,4 +306,46 @@ export default async function Home() {
       </section>
     </main>
   );
+}
+
+function parsePermissions(value?: string): PermissionCode[] {
+  if (!value) {
+    return [];
+  }
+
+  const availablePermissions: PermissionCode[] = [
+    ...modules.map((item) => item.permission),
+    "company:update",
+    "modules:read",
+    "modules:update",
+  ];
+
+  return value
+    .split(",")
+    .map((permission) => permission.trim())
+    .filter((permission): permission is PermissionCode =>
+      availablePermissions.includes(permission as PermissionCode),
+    );
+}
+
+function parseModules(value?: string): ModuleCode[] {
+  const available: ModuleCode[] = [
+    "CORE",
+    "CUSTOMERS",
+    "CRM",
+    "SUPPLIERS",
+    "CATALOG",
+    "INVENTORY",
+    "SALES",
+    "FINANCE",
+    "REPORTS",
+    "ADEGA",
+  ];
+
+  return (value ?? "")
+    .split(",")
+    .map((module) => module.trim())
+    .filter((module): module is ModuleCode =>
+      available.includes(module as ModuleCode),
+    );
 }
