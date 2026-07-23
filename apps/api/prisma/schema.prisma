@@ -106,6 +106,28 @@ enum LeadActivityType {
   LOSS
 }
 
+enum ClinicAppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  NO_SHOW
+  CANCELED
+}
+
+enum ClinicPayoutRuleType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+enum ClinicPayoutStatus {
+  NOT_APPLICABLE
+  PENDING_CONFIGURATION
+  CALCULATED
+  PAID
+  ADJUSTED
+}
+
 model Company {
   id          String        @id @default(cuid())
   legalName   String
@@ -145,6 +167,11 @@ model Company {
   financialCategories  FinancialCategory[]
   financialSettlements FinancialSettlement[]
   financialAttachments FinancialAttachment[]
+  clinicProfessionals  ClinicProfessional[]
+  clinicInsurances     ClinicInsurance[]
+  clinicRooms          ClinicRoom[]
+  clinicAppointments   ClinicAppointment[]
+  clinicPayoutRules    ClinicPayoutRule[]
 
   @@index([document])
 }
@@ -174,6 +201,7 @@ model User {
   closedCashRegisters  CashRegister[]        @relation("CashRegisterClosedBy")
   financialSettlements FinancialSettlement[]
   financialAttachments FinancialAttachment[]
+  clinicProfessional   ClinicProfessional?
 }
 
 model EmployeeProfile {
@@ -253,6 +281,7 @@ model Customer {
   sales              Sale[]
   accountsReceivable AccountReceivable[]
   convertedLeads     Lead[]              @relation("LeadConversion")
+  clinicAppointments ClinicAppointment[]
 
   @@index([companyId, name])
   @@index([companyId, document])
@@ -341,11 +370,121 @@ model Product {
   unitConversions     ProductUnitConversion[]
   batches             ProductBatch[]
   catalogBarcodes     CatalogBarcode[]
+  clinicAppointments  ClinicAppointment[]
 
   @@unique([companyId, internalCode])
   @@unique([companyId, barcode])
   @@index([companyId, name])
   @@index([companyId, barcode])
+  @@index([companyId, type, active, minimumStock])
+}
+
+model ClinicProfessional {
+  id        String   @id @default(cuid())
+  companyId String
+  userId    String?  @unique
+  name      String
+  document  String?
+  council   String?
+  specialty String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company      Company              @relation(fields: [companyId], references: [id])
+  user         User?                @relation(fields: [userId], references: [id])
+  appointments ClinicAppointment[]
+  payoutRules  ClinicPayoutRule[]
+
+  @@index([companyId, name])
+  @@index([companyId, active])
+}
+
+model ClinicInsurance {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  isDefault Boolean  @default(false)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company      Company              @relation(fields: [companyId], references: [id])
+  appointments ClinicAppointment[]
+  payoutRules  ClinicPayoutRule[]
+
+  @@unique([companyId, name])
+  @@index([companyId, active])
+}
+
+model ClinicRoom {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company      Company             @relation(fields: [companyId], references: [id])
+  appointments ClinicAppointment[]
+
+  @@unique([companyId, name])
+  @@index([companyId, active])
+}
+
+model ClinicPayoutRule {
+  id             String               @id @default(cuid())
+  companyId      String
+  professionalId String
+  insuranceId    String?
+  type           ClinicPayoutRuleType
+  value          Decimal              @db.Decimal(12, 2)
+  active         Boolean              @default(true)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  company      Company                @relation(fields: [companyId], references: [id])
+  professional ClinicProfessional     @relation(fields: [professionalId], references: [id])
+  insurance    ClinicInsurance?       @relation(fields: [insuranceId], references: [id])
+  appointments ClinicAppointment[]
+
+  @@index([companyId, professionalId, active])
+  @@index([companyId, insuranceId])
+}
+
+model ClinicAppointment {
+  id             String                  @id @default(cuid())
+  companyId      String
+  patientId      String
+  professionalId String
+  roomId         String?
+  insuranceId    String
+  serviceId      String
+  scheduledStart DateTime
+  scheduledEnd   DateTime
+  status         ClinicAppointmentStatus @default(SCHEDULED)
+  price          Decimal                 @db.Decimal(12, 2)
+  payoutAmount   Decimal?                @db.Decimal(12, 2)
+  payoutStatus   ClinicPayoutStatus      @default(NOT_APPLICABLE)
+  payoutRuleId   String?
+  cancelReason   String?
+  completedAt    DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  company      Company              @relation(fields: [companyId], references: [id])
+  patient      Customer             @relation(fields: [patientId], references: [id])
+  professional ClinicProfessional   @relation(fields: [professionalId], references: [id])
+  room         ClinicRoom?          @relation(fields: [roomId], references: [id])
+  insurance    ClinicInsurance      @relation(fields: [insuranceId], references: [id])
+  service      Product              @relation(fields: [serviceId], references: [id])
+  payoutRule   ClinicPayoutRule?    @relation(fields: [payoutRuleId], references: [id])
+
+  @@index([companyId, scheduledStart])
+  @@index([companyId, status, scheduledStart])
+  @@index([companyId, professionalId, scheduledStart])
+  @@index([companyId, roomId, scheduledStart])
+  @@index([companyId, payoutStatus])
 }
 
 model ProductUnitConversion {
@@ -565,6 +704,7 @@ model Sale {
 
   @@unique([companyId, number])
   @@index([companyId, createdAt])
+  @@index([companyId, status, completedAt])
 }
 
 model SaleIdempotency {
@@ -600,6 +740,9 @@ model SaleItem {
   sale         Sale                   @relation(fields: [saleId], references: [id])
   product      Product                @relation(fields: [productId], references: [id])
   presentation ProductUnitConversion? @relation(fields: [presentationId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
 }
 
 model Payment {
@@ -616,6 +759,9 @@ model Payment {
   createdAt               DateTime      @default(now())
 
   sale Sale @relation(fields: [saleId], references: [id])
+
+  @@index([saleId])
+  @@index([method])
 }
 
 model AccountPayable {

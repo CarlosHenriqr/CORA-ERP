@@ -18,13 +18,17 @@ Regras obrigatórias:
 - um módulo desativado não aparece na navegação e seus endpoints são bloqueados pela
   API, mesmo que o usuário possua uma permissão antiga relacionada a ele;
 - ativar um módulo não concede permissões automaticamente aos usuários;
-- desativar um módulo preserva seus dados e exige confirmação quando houver
-  operações ou integrações dependentes;
+- desativar um módulo preserva seus dados; quando houver registros existentes, a UI
+  mostra o impacto e a API exige confirmação explícita;
 - presets não fixam a empresa a um segmento e não substituem configurações,
   permissões ou regras de negócio específicas.
 
 O primeiro corte terá um catálogo fechado de módulos suportados. Um marketplace de
 extensões ou módulos instaláveis de terceiros fica fora do MVP.
+
+A configuracao avancada usa presets ricos por perfil de negocio. O preset ativa
+modulos e preenche `CompanyModule.config`, mas continua sendo ponto de partida:
+administradores podem ajustar modulos e opcoes depois.
 
 ## Dependências principais
 
@@ -172,6 +176,12 @@ configurações e capacidades aos módulos centrais.
 Extensão vertical para consultórios e clínicas pequenas ou médias. Inclui pacientes,
 responsáveis, profissionais, especialidades, agenda, salas, recursos, confirmação,
 atendimentos, cobrança, repasses e indicadores operacionais.
+
+No corte administrativo atual, o pacote já possui tela própria para profissionais,
+convênios, salas, agenda e regras de repasse. O repasse é calculado somente quando o
+atendimento muda para realizado, usando regra específica do profissional por convênio
+ou regra padrão do profissional. Sem regra, o atendimento fica pendente de configuração
+visível para o administrador; o sistema não assume valor arbitrário.
 
 O registro clínico é um submódulo sensível e opcional, com autorização e auditoria
 próprias. A recepção pode operar agenda e financeiro sem acessar prontuários. Presets

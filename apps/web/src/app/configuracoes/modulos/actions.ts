@@ -11,7 +11,21 @@ type ModuleResponse = {
 
 export async function updateModulesAction(formData: FormData) {
   const enabledModules = ["CORE", ...formData.getAll("module").map(String)];
-  await sendConfiguration("", "PATCH", { enabledModules });
+  const disableConfirmations = formData.getAll("confirmDisable").map(String);
+  const moduleConfigs: Record<string, Record<string, string | boolean>> = {};
+  formData.forEach((raw, key) => {
+    if (!key.startsWith("config.")) return;
+    const [, moduleCode, optionKey] = key.split(".");
+    if (!moduleCode || !optionKey || !enabledModules.includes(moduleCode)) return;
+    moduleConfigs[moduleCode] ??= {};
+    const value = String(raw);
+    moduleConfigs[moduleCode][optionKey] = value === "true" ? true : value === "false" ? false : value;
+  });
+  await sendConfiguration("", "PATCH", {
+    enabledModules,
+    moduleConfigs,
+    disableConfirmations,
+  });
 }
 
 export async function applyPresetAction(formData: FormData) {

@@ -5,6 +5,8 @@ import {
   Building2,
   ClipboardList,
   CreditCard,
+  BarChart3,
+  CalendarDays,
   LogOut,
   PackageSearch,
   Settings,
@@ -15,8 +17,10 @@ import {
   Truck,
 } from "lucide-react";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { coraApi } from "@/lib/cora-api";
 
 type Todo = {
   id: string | number;
@@ -35,7 +39,9 @@ type PermissionCode =
   | "products:read"
   | "stock:read"
   | "sales:create"
-  | "finance:read";
+  | "finance:read"
+  | "reports:read"
+  | "clinic:read";
 
 type ModuleCode =
   | "CORE"
@@ -47,14 +53,20 @@ type ModuleCode =
   | "SALES"
   | "FINANCE"
   | "REPORTS"
-  | "ADEGA";
+  | "ADEGA"
+  | "CLINIC";
 
-const metrics = [
-  { label: "Vendas do dia", value: "R$ 0,00", icon: ShoppingCart },
-  { label: "Faturamento do mes", value: "R$ 0,00", icon: BadgeDollarSign },
-  { label: "Contas a receber", value: "R$ 0,00", icon: CreditCard },
-  { label: "Estoque baixo", value: "0 itens", icon: AlertTriangle },
-];
+type Dashboard = {
+  salesToday: string;
+  revenueMonth: string;
+  ticketAverage: string;
+  grossProfit: string;
+  payablesOpen: string;
+  receivablesOpen: string;
+  overdueReceivables: string;
+  overdueReceivablesCount: number;
+  lowStockCount: number;
+};
 
 const modules: {
   name: string;
@@ -136,6 +148,22 @@ const modules: {
     moduleCode: "FINANCE",
     href: "/financeiro",
   },
+  {
+    name: "Relatorios",
+    status: "Sprint 7",
+    icon: BarChart3,
+    permission: "reports:read",
+    moduleCode: "REPORTS",
+    href: "/relatorios",
+  },
+  {
+    name: "Clinica",
+    status: "Pos-MVP",
+    icon: CalendarDays,
+    permission: "clinic:read",
+    moduleCode: "CLINIC",
+    href: "/clinica",
+  },
 ];
 
 export default async function Home() {
@@ -161,6 +189,28 @@ export default async function Home() {
   );
   const canCreateSale =
     permissions.includes("sales:create") && activeModules.includes("SALES");
+  const canSeeReports =
+    permissions.includes("reports:read") && activeModules.includes("REPORTS");
+  const dashboard = canSeeReports
+    ? await coraApi<Dashboard>("/reports/dashboard")
+    : null;
+  const metrics = dashboard
+    ? [
+        { label: "Vendas do dia", value: brl(dashboard.salesToday), icon: ShoppingCart },
+        { label: "Faturamento do mes", value: brl(dashboard.revenueMonth), icon: BadgeDollarSign },
+        { label: "Ticket medio", value: brl(dashboard.ticketAverage), icon: CreditCard },
+        { label: "Lucro bruto estimado", value: brl(dashboard.grossProfit), icon: BarChart3 },
+        { label: "Contas a pagar", value: brl(dashboard.payablesOpen), icon: ClipboardList },
+        { label: "Contas a receber", value: brl(dashboard.receivablesOpen), icon: CreditCard },
+        { label: "Inadimplencia", value: `${brl(dashboard.overdueReceivables)} (${dashboard.overdueReceivablesCount})`, icon: AlertTriangle },
+        { label: "Estoque baixo", value: `${dashboard.lowStockCount} itens`, icon: AlertTriangle },
+      ]
+    : [
+        { label: "Vendas do dia", value: "Sem acesso", icon: ShoppingCart },
+        { label: "Faturamento do mes", value: "Sem acesso", icon: BadgeDollarSign },
+        { label: "Contas a receber", value: "Sem acesso", icon: CreditCard },
+        { label: "Estoque baixo", value: "Sem acesso", icon: AlertTriangle },
+      ];
 
   return (
     <main className="min-h-screen">
@@ -207,12 +257,11 @@ export default async function Home() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                className="rounded bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={!canCreateSale}
-              >
-                Nova venda
-              </button>
+              {canCreateSale ? (
+                <Link className="rounded bg-primary px-4 py-2 text-sm font-medium text-white" href="/vendas">
+                  Nova venda
+                </Link>
+              ) : null}
               <form action="/logout" method="post">
                 <button
                   aria-label="Sair"
@@ -288,12 +337,12 @@ export default async function Home() {
             <section className="rounded border border-border bg-white p-4">
               <h2 className="font-semibold">Sprint atual</h2>
               <p className="mt-2 text-sm text-muted">
-                Sprint 5: PDV e venda transacional.
+                Sprint 7: dashboard, relatorios e preparacao do MVP.
               </p>
               <div className="mt-4 h-2 rounded bg-slate-100">
                 <div className="h-2 w-full rounded bg-primary" />
               </div>
-              <p className="mt-2 text-xs text-muted">Sprint 5 em andamento</p>
+              <p className="mt-2 text-xs text-muted">MVP em lapidacao final</p>
             </section>
           </div>
 
@@ -316,6 +365,9 @@ export default async function Home() {
     </main>
   );
 }
+
+const brl = (value: string) =>
+  Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function parsePermissions(value?: string): PermissionCode[] {
   if (!value) {
@@ -349,6 +401,7 @@ function parseModules(value?: string): ModuleCode[] {
     "FINANCE",
     "REPORTS",
     "ADEGA",
+    "CLINIC",
   ];
 
   return (value ?? "")

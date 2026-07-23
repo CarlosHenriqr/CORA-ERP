@@ -29,7 +29,12 @@ export class CompanyModulesController {
     @GetCurrentUser() user: CurrentUser,
     @Body() dto: UpdateCompanyModulesDto
   ) {
-    return this.companyModulesService.update(user, dto.enabledModules);
+    return this.companyModulesService.update(
+      user,
+      dto.enabledModules,
+      dto.moduleConfigs,
+      dto.disableConfirmations,
+    );
   }
 
   @Post("preset")

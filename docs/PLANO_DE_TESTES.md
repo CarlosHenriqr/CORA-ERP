@@ -106,6 +106,10 @@ Validam os proximos modulos quando forem implementados.
 
 Validam módulos ativos e presets por empresa.
 
+**Estado em 23/07/2026:** aprovado com presets ricos, configuracao por modulo,
+modulo `CLINIC` administrativo, tela clinica, agenda, convenios, repasses e
+testes Playwright do wizard modular e do fluxo clinico.
+
 - Empresa nova pode aplicar um preset ou escolher módulos manualmente.
 - Preset de adega e preset de serviços produzem conjuntos diferentes de módulos.
 - Administrador pode personalizar os módulos depois de aplicar o preset.
@@ -115,7 +119,14 @@ Validam módulos ativos e presets por empresa.
 - Endpoint de módulo desativado é rejeitado mesmo com permissão de usuário.
 - Usuário sem permissão continua bloqueado quando o módulo está ativo.
 - Desativar e reativar um módulo preserva os dados existentes.
+- Modulo com dados exibe aviso visual antes de desativar e exige confirmacao.
 - Alterações de módulos são isoladas por empresa e registradas em auditoria.
+- Preset de clinica ativa modulo administrativo sem liberar prontuario clinico.
+- Opcoes por modulo sao salvas em `CompanyModule.config`.
+- Pacote clinico permite cadastrar profissional, convenio, sala, regra de repasse
+  e atendimento pela UI.
+- Atendimento realizado calcula repasse por convenio/profissional; atendimento sem
+  regra fica pendente; faltou/cancelado nao gera repasse.
 
 ## Nivel 8.2 - CRM e leads
 
@@ -189,6 +200,11 @@ Validam contas e fluxo de caixa.
 ## Nivel 11 - Relatorios
 
 Validam leitura operacional.
+
+**Estado em 23/07/2026:** aprovado com endpoint de relatórios, dashboard real,
+índices de consulta, 20 suítes/69 testes da API e 10 testes Playwright.
+Ensaio real de restauração ficou pendente porque `pg_dump`/`pg_restore` não estão
+no PATH e Docker está sem permissão local.
 
 - Dashboard mostra vendas do dia.
 - Dashboard mostra faturamento do mes.

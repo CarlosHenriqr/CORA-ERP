@@ -13,6 +13,8 @@ async function login(page: import("@playwright/test").Page) {
 
 test("critical PDV UI flow: barcode, persisted draft, mixed payment, receipt and cancellation", async ({ page, request }) => {
   const token = await login(page); const headers = { authorization: `Bearer ${token}` }; const suffix = Date.now();
+  await request.post(`${apiUrl}/modules/preset`, { headers, data: { preset: "COMERCIO" } });
+  await login(page);
   const units = await (await request.get(`${apiUrl}/catalog/units`, { headers })).json();
   const barcode = `789${suffix}`;
   const productResponse = await request.post(`${apiUrl}/catalog/products`, { headers, data: { name: `Produto PDV E2E ${suffix}`, type: "PRODUCT", unitId: units[0].id, barcode, costPrice: 3, salePrice: 10, minimumStock: 0 } });

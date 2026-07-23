@@ -7,6 +7,20 @@ describe("CompanyModulesService", () => {
       findMany: jest.fn(),
       upsert: jest.fn()
     },
+    customer: { count: jest.fn() },
+    lead: { count: jest.fn() },
+    supplier: { count: jest.fn() },
+    product: { count: jest.fn() },
+    inventoryMovement: { count: jest.fn() },
+    inventoryCount: { count: jest.fn() },
+    sale: { count: jest.fn() },
+    accountPayable: { count: jest.fn() },
+    accountReceivable: { count: jest.fn() },
+    cashRegister: { count: jest.fn() },
+    clinicProfessional: { count: jest.fn() },
+    clinicInsurance: { count: jest.fn() },
+    clinicRoom: { count: jest.fn() },
+    clinicAppointment: { count: jest.fn() },
     $transaction: jest.fn()
   };
   const auditService = { record: jest.fn() };
@@ -22,6 +36,24 @@ describe("CompanyModulesService", () => {
     jest.clearAllMocks();
     prisma.companyModule.findMany.mockResolvedValue([]);
     prisma.companyModule.upsert.mockResolvedValue({});
+    for (const model of [
+      prisma.customer,
+      prisma.lead,
+      prisma.supplier,
+      prisma.product,
+      prisma.inventoryMovement,
+      prisma.inventoryCount,
+      prisma.sale,
+      prisma.accountPayable,
+      prisma.accountReceivable,
+      prisma.cashRegister,
+      prisma.clinicProfessional,
+      prisma.clinicInsurance,
+      prisma.clinicRoom,
+      prisma.clinicAppointment
+    ]) {
+      model.count.mockResolvedValue(0);
+    }
     prisma.$transaction.mockImplementation((queries: Promise<unknown>[]) =>
       Promise.all(queries)
     );
@@ -37,7 +69,7 @@ describe("CompanyModulesService", () => {
       expect.objectContaining({
         companyId: "company-a",
         action: "company.modules.update",
-        metadata: { enabledModules: ["CORE"] }
+        metadata: { enabledModules: ["CORE"], moduleConfigs: {} }
       })
     );
   });
@@ -52,7 +84,7 @@ describe("CompanyModulesService", () => {
   it("applies a valid preset", async () => {
     prisma.companyModule.findMany.mockResolvedValue(
       ["CORE", "CUSTOMERS", "CRM", "CATALOG", "SALES", "FINANCE", "REPORTS"].map(
-        (code) => ({ code })
+        (code) => ({ code, enabled: true, config: {} })
       )
     );
     const result = await service.applyPreset(user, "SERVICOS");
@@ -66,5 +98,47 @@ describe("CompanyModulesService", () => {
       "FINANCE",
       "REPORTS"
     ]);
+  });
+
+  it("stores allowed module config and blocks clinical records config", async () => {
+    prisma.companyModule.findMany.mockResolvedValue(
+      ["CORE", "CUSTOMERS", "CATALOG", "SALES", "FINANCE", "CLINIC"].map(
+        (code) => ({ code, enabled: true, config: code === "CLINIC" ? { clinicalRecords: false } : {} })
+      )
+    );
+    await service.update(user, ["CUSTOMERS", "CATALOG", "SALES", "FINANCE", "CLINIC"], {
+      SALES: { allowCreditSale: true, unknown: true },
+      CLINIC: { scheduling: true, clinicalRecords: true }
+    });
+
+    expect(prisma.companyModule.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { companyId_code: { companyId: "company-a", code: "CLINIC" } },
+        update: expect.objectContaining({
+          config: expect.objectContaining({ scheduling: true, clinicalRecords: false })
+        })
+      })
+    );
+    expect(prisma.companyModule.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { companyId_code: { companyId: "company-a", code: "SALES" } },
+        update: { enabled: true, config: { allowCreditSale: true } }
+      })
+    );
+  });
+
+  it("requires explicit confirmation before disabling a module with data", async () => {
+    prisma.companyModule.findMany.mockResolvedValue([
+      { code: "CORE", enabled: true, config: {} },
+      { code: "CUSTOMERS", enabled: true, config: {} }
+    ]);
+    prisma.customer.count.mockResolvedValue(2);
+
+    await expect(service.update(user, [])).rejects.toThrow(
+      "Confirme a desativacao",
+    );
+    await service.update(user, [], {}, ["CUSTOMERS"]);
+
+    expect(prisma.$transaction).toHaveBeenCalled();
   });
 });

@@ -31,7 +31,16 @@ test.describe.serial("Web acceptance through Sprint 04", () => {
 
   test("real login exposes the permitted Sprint 03 navigation", async ({
     page,
+    request,
   }) => {
+    await login(page);
+    const token = (await page.context().cookies()).find(
+      (cookie) => cookie.name === "cora_access_token",
+    )?.value;
+    await request.post(`${apiUrl}/modules/preset`, {
+      headers: { authorization: `Bearer ${token}` },
+      data: { preset: "COMERCIO" },
+    });
     await login(page);
     await expect(page.getByRole("link", { name: "Clientes" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Leads" })).toBeVisible();
@@ -185,7 +194,7 @@ test.describe.serial("Web acceptance through Sprint 04", () => {
       );
       const update = await request.patch(`${apiUrl}/modules`, {
         headers,
-        data: { enabledModules },
+        data: { enabledModules, disableConfirmations: ["INVENTORY"] },
       });
       expect(update.ok()).toBeTruthy();
       await login(page);
@@ -214,14 +223,20 @@ test.describe.serial("Web acceptance through Sprint 04", () => {
     expect(token).toBeTruthy();
     const headers = { authorization: `Bearer ${token}` };
     try {
-      await page.goto("/configuracoes/modulos");
-      await page.getByRole("checkbox", { name: /CRM e leads/i }).uncheck();
-      await page.getByRole("button", { name: /Salvar modulos/i }).click();
-      await page.waitForTimeout(1_500);
+      const configuration = await (await request.get(`${apiUrl}/modules`, { headers })).json();
+      const enabledModules = (configuration.enabledModules as string[]).filter(
+        (module) => module !== "CRM",
+      );
+      const update = await request.patch(`${apiUrl}/modules`, {
+        headers,
+        data: { enabledModules, disableConfirmations: ["CRM"] },
+      });
+      expect(update.ok()).toBeTruthy();
+      await login(page);
       const modulesCookie = (await page.context().cookies()).find(
         (cookie) => cookie.name === "cora_modules",
       );
-      expect(modulesCookie?.value.split(",")).not.toContain("CRM");
+      expect(decodeURIComponent(modulesCookie?.value ?? "").split(",")).not.toContain("CRM");
       await page.goto("/");
       await expect(page.getByRole("link", { name: "Leads" })).toHaveCount(0);
       expect((await request.get(`${apiUrl}/leads`, { headers })).status()).toBe(

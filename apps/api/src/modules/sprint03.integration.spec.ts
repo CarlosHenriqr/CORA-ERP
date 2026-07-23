@@ -112,7 +112,7 @@ describeWithDatabase("Sprint 03 real PostgreSQL acceptance", () => {
       creditLimit: 0,
     });
     await modules.update(userA, ["CUSTOMERS", "CRM"]);
-    await modules.update(userA, []);
+    await modules.update(userA, [], {}, ["CUSTOMERS"]);
     expect(await modules.getActiveCodes(userA.companyId)).toEqual(["CORE"]);
     expect(
       await prisma.customer.findUnique({ where: { id: customer.id } }),
