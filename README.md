@@ -65,10 +65,8 @@ URLs locais:
 - Health API: `http://localhost:3333/api/health`
 - Swagger: `http://localhost:3333/docs`
 
-Usuario seed:
+O seed cria um usuário inicial local; as credenciais ficam fora do repositório — defina-as nas variáveis de ambiente antes de rodar o seed.
 
-- E-mail: `admin@coragestao.local`
-- Senha: `Cora@12345`
 
 ## Documentacao
 
